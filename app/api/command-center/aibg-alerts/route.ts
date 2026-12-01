@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { notifyCommand } from "@/lib/command-notify";
+import { sendAdminAlertSMS } from "@/lib/admin-alert";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,6 +23,24 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const clean = (v: unknown, n = 80) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+
+// Insert the Command Center alert; only when this run created it (first time
+// we see the lead or sale) also text the owner's cell, so texts never repeat.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function alertOnce(db: any, n: { eventKey: string; kind: "signup" | "payment"; title: string; body: string }, sms: string) {
+  try {
+    const { data } = await db
+      .from("command_notifications")
+      .upsert(
+        { event_key: n.eventKey, kind: n.kind, title: n.title.slice(0, 120), body: n.body.slice(0, 300), url: "/command?biz=aibusinessgrowth" },
+        { onConflict: "event_key", ignoreDuplicates: true },
+      )
+      .select("id");
+    if (Array.isArray(data) && data.length > 0) await sendAdminAlertSMS(sms).catch(() => {});
+  } catch {
+    // Best-effort: an alert failure must never break the cron.
+  }
+}
 
 function fmtPhone(p: string) {
   const d = p.replace(/\D/g, "").slice(-10);
@@ -69,23 +88,18 @@ export async function GET(req: NextRequest) {
       clean(l.email, 80),
       l.struggling_with ? `Needs: ${clean(l.struggling_with, 110)}` : "",
     ].filter(Boolean);
-    await notifyCommand(db, {
+    await alertOnce(db, {
       eventKey: `aibg-lead-${l.id}`,
       kind: "signup",
       title: `🎯 AI Business Growth lead · ${kind}: ${name}`,
       body: bits.join(" · "),
-      url: "/command?biz=aibusinessgrowth",
-    });
+    }, `🎯 AI Business Growth lead (${kind}): ${name}\n${bits.join("\n")}`);
   }
 
   for (const s of sales.data || []) {
-    await notifyCommand(db, {
-      eventKey: `aibg-sale-${s.id}`,
-      kind: "payment",
-      title: `💰 AI Business Growth sale: ${clean(s.plan, 60) || "Purchase"}`,
-      body: clean(s.detail, 280) || "A customer completed checkout on aibusinessgrowth.net.",
-      url: "/command?biz=aibusinessgrowth",
-    });
+    const saleTitle = `💰 AI Business Growth sale: ${clean(s.plan, 60) || "Purchase"}`;
+    const saleBody = clean(s.detail, 280) || "A customer completed checkout on aibusinessgrowth.net.";
+    await alertOnce(db, { eventKey: `aibg-sale-${s.id}`, kind: "payment", title: saleTitle, body: saleBody }, `${saleTitle}\n${saleBody}`);
   }
 
   for (const n of subs.data || []) {
