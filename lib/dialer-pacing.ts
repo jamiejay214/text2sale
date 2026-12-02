@@ -7,14 +7,18 @@
 //   expected abandon rate(n, p) = 1 - P(at least one answers) / E[answers]
 //                               = 1 - (1 - (1 - p)^n) / (n p)
 //
-// which is p/2 at two lines and about p at three. Two lines only stay under
-// the cap while fewer than ~5% of dials reach a person, three under ~2.5%.
+// which is p/2 at two lines, about p at three and about 1.5p at four. Two
+// lines only stay under the target while fewer than ~4% of dials reach a
+// person, three under ~2%, four under ~1.3%.
 // The rate starts from a pessimistic prior (so a new list dials one line at
 // a time until it has shown how often people pick up) and the dialer drops
 // to one line, which never abandons, whenever the real 30-day rate nears
 // the cap.
 
 import { inferTimezone } from "./quiet-hours";
+
+/** Most leads one agent's dialer rings at once. */
+export const MAX_DIAL_LINES = 4;
 
 /** Highest abandon rate the dialer will plan for (the legal cap is 3%). */
 export const TARGET_ABANDON_RATE = 0.02;
@@ -56,7 +60,7 @@ export type PacingInput = {
 
 /** Lines to dial at once: the most that keeps abandons under the target. */
 export function chooseLines(input: PacingInput): number {
-  const max = Math.min(3, Math.max(1, Math.floor(input.maxLines)));
+  const max = Math.min(MAX_DIAL_LINES, Math.max(1, Math.floor(input.maxLines)));
   if (abandonRate(input.abandoned30d, input.connected30d) >= ABANDON_BRAKE) return 1;
   const p = estimatedAnswerRate(input.dials, input.liveAnswers);
   let lines = 1;

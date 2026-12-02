@@ -5,7 +5,7 @@ import { callingAccess, type CallingAccess } from "@/lib/calling-access";
 import { isEntitled } from "@/lib/messaging-status";
 import { toE164 } from "@/lib/browser-calls";
 import { CALL_RATE_OUTBOUND_PER_MIN } from "@/lib/call-pricing";
-import { abandonRate, ABANDON_CAP } from "@/lib/dialer-pacing";
+import { abandonRate, ABANDON_CAP, MAX_DIAL_LINES } from "@/lib/dialer-pacing";
 import { callbackTime, dialNext, enqueueDueCallbacks, hangUpLeads, linesFor, loadDialerStats, sendToTeammate, teammates, transferToCell } from "@/lib/dialer";
 import { phonesFromCsv } from "@/lib/csv-phones";
 
@@ -381,7 +381,7 @@ async function start(supabase: ReturnType<typeof db>, userId: string, profile: a
   if (!businessName || !agentName) {
     return NextResponse.json({ error: "Enter your name and business name. Leads who can't be connected hear them." }, { status: 400 });
   }
-  const maxLines = Math.min(3, Math.max(1, Math.floor(Number(input?.maxLines) || 1)));
+  const maxLines = Math.min(MAX_DIAL_LINES, Math.max(1, Math.floor(Number(input?.maxLines) || 1)));
   const forceLines = input?.forceLines === true && maxLines > 1;
   // What to dial: any mix of uploaded CSV files and campaign lists (a lead
   // in any of them is dialed once), or all leads when none is chosen. The
