@@ -103,6 +103,33 @@ function setup({ claim = true, item = {}, session = {}, extra = {}, lists = {}, 
 }
 const updatesTo = (writes, table) => writes.filter((w) => w.table === table && w.op === 'update').map((w) => plain(w.payload));
 
+test('voicemail hang-up waits until the call has been connected 8 seconds', () => {
+  const dialer = setup().dialer;
+  const now = new Date('2026-12-02T15:00:10Z');
+  assert.equal(dialer.voicemailHangupDelayMs('2026-12-02T15:00:07Z', now), 5000);
+  assert.equal(dialer.voicemailHangupDelayMs('2026-12-02T15:00:01Z', now), 0);
+  assert.equal(dialer.voicemailHangupDelayMs('2026-12-02T15:00:10Z', now), 8000);
+  assert.equal(dialer.voicemailHangupDelayMs(null, now), 0);
+});
+
+test('answering machine: hang-up deferred until 8 seconds connected, marked voicemail at once', async () => {
+  const ctx = setup();
+  const deferred = [];
+  assert.equal(await ctx.dialer.handleDialerEvent(ctx.dbRef, 'call.machine.detection.ended', { call_control_id: 'lead-cc', result: 'machine' }, ctx.state, (task) => deferred.push(task)), true);
+  assert.ok(updatesTo(ctx.writes, 'dialer_queue').some((u) => u.result === 'voicemail'));
+  assert.ok(updatesTo(ctx.writes, 'calls').some((u) => u.outcome === 'voicemail'));
+  assert.deepEqual(ctx.telnyx.map((t) => t.path), []);
+  assert.equal(deferred.length, 1);
+});
+
+test('pacing: up to 4 lines when very few people answer', () => {
+  assert.equal(pacing.MAX_DIAL_LINES, 4);
+  const base = { maxLines: 4, abandoned30d: 0, connected30d: 0 };
+  assert.equal(pacing.chooseLines({ ...base, dials: 2000, liveAnswers: 10 }), 4);
+  assert.equal(pacing.chooseLines({ ...base, dials: 1000, liveAnswers: 15 }), 3);
+  assert.equal(pacing.chooseLines({ ...base, maxLines: 9, dials: 2000, liveAnswers: 10 }), 4);
+});
+
 test('answering machine: hung up at once and marked voicemail', async () => {
   const ctx = setup();
   assert.equal(await ctx.handle('call.machine.detection.ended', { result: 'machine' }), true);

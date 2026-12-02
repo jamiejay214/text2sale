@@ -7,8 +7,10 @@
 //     transfer the lead into the browser phone, which picks up on its own
 //   ...but the agent is already taken → abandoned: the lead hears who called,
 //     a callback number and "press 9" to opt out (FTC/FCC abandoned-call rules)
-//   AMD says machine → hang up at once (outcome voicemail); the connected
-//     seconds bill as one started minute, like any answered call
+//   AMD says machine → hang up once the call has been connected 8 seconds
+//     (outcome voicemail). Telnyx adds a short-duration surcharge to calls
+//     under 7 seconds and bills a 60-second minimum anyway, so the extra
+//     seconds cost nothing; the call bills as one started minute
 //   every lead leg that ends → dial the next lead if the agent is still ready
 //
 // Lines are paced from the live-answer rate (lib/dialer-pacing.ts) so the
@@ -16,7 +18,7 @@
 // calls: first minute at answer, later minutes by /api/calls/meter, settled
 // at hangup by the call webhook.
 
-import { abandonMessage, chooseLines, withinCallingHours } from "./dialer-pacing";
+import { abandonMessage, chooseLines, MAX_DIAL_LINES, withinCallingHours } from "./dialer-pacing";
 import { toE164 } from "./browser-calls";
 import { CALL_RATE_OUTBOUND_PER_MIN } from "./call-pricing";
 import { chargeStartedMinutes } from "./call-metering";
@@ -92,6 +94,26 @@ async function telnyx(path: string, method: "GET" | "POST", body?: Record<string
 }
 
 const hangup = (ccid: string) => telnyx(`/calls/${ccid}/actions/hangup`, "POST", {});
+
+/**
+ * Voicemail calls stay connected this long before the dialer hangs up.
+ * Telnyx charges $0.01 extra for every call under 7 seconds (Short
+ * Duration Calls on the invoice) and bills a 60-second minimum regardless,
+ * so holding a voicemail to 8 seconds removes the surcharge at no cost. The
+ * clock starts at our call.answered webhook, a little after Telnyx's own
+ * answer time, so the margin errs on the long side.
+ */
+export const VOICEMAIL_MIN_CONNECTED_MS = 8000;
+
+/** How much longer to stay on a voicemail answered at `answeredAt`. */
+export function voicemailHangupDelayMs(answeredAt: string | null | undefined, now: Date = new Date()): number {
+  const at = answeredAt ? new Date(answeredAt).getTime() : NaN;
+  if (!Number.isFinite(at)) return 0;
+  return Math.max(0, Math.min(VOICEMAIL_MIN_CONNECTED_MS, VOICEMAIL_MIN_CONNECTED_MS - (now.getTime() - at)));
+}
+
+/** Runs work after the webhook has answered Telnyx (next/server after()). */
+export type Defer = (task: () => Promise<void>) => void;
 
 const packets = (value: unknown): number | null => {
   const n = Number(value);
@@ -184,7 +206,7 @@ export async function loadDialerStats(db: Db, sessionId: string): Promise<Dialer
 export function linesFor(session: { max_lines: number; force_lines?: boolean | null }, stats: DialerStats): number {
   // The account holder chose to always dial their maximum, accepting the
   // abandoned-call risk; leads they can't take still get the message.
-  if (session.force_lines) return Math.min(3, Math.max(1, Math.floor(session.max_lines)));
+  if (session.force_lines) return Math.min(MAX_DIAL_LINES, Math.max(1, Math.floor(session.max_lines)));
   return chooseLines({
     maxLines: session.max_lines,
     dials: stats.dials,
@@ -643,7 +665,7 @@ async function connectLead(db: Db, ccid: string, state: DialerLegState) {
  * handled; false lets the call webhook continue (lead hangups still need its
  * close-and-bill step).
  */
-export async function handleDialerEvent(db: Db, type: string, p: any, state: DialerLegState): Promise<boolean> {
+export async function handleDialerEvent(db: Db, type: string, p: any, state: DialerLegState, defer?: Defer): Promise<boolean> {
   const ccid: string | undefined = p?.call_control_id;
   if (!ccid || !state.item) return true;
 
@@ -740,7 +762,18 @@ export async function handleDialerEvent(db: Db, type: string, p: any, state: Dia
       if (/machine|fax/i.test(result)) {
         await setResult(db, state.item, "voicemail");
         await db.from("calls").update({ outcome: "voicemail" }).eq("id", state.callRowId);
-        await hangup(ccid);
+        // Stay on until the call has been connected 8 seconds (see
+        // VOICEMAIL_MIN_CONNECTED_MS), after the webhook has answered Telnyx.
+        const { data: row } = await db.from("calls").select("answered_at").eq("id", state.callRowId).maybeSingle();
+        const wait = voicemailHangupDelayMs(row?.answered_at);
+        if (wait > 0 && defer) {
+          defer(async () => {
+            await new Promise((resolve) => setTimeout(resolve, wait));
+            await hangup(ccid);
+          });
+        } else {
+          await hangup(ccid);
+        }
         return true;
       }
       // human, not_sure: treat as a person (dead air for a person is worse).

@@ -263,7 +263,7 @@ async function handleEvent(payload: any, origin: string) {
     // Handled first: their events must not fall into the browser, inbound or
     // AI paths. A lead's hangup continues below to close and bill its row.
     if (state?.dialer && state.item) {
-      const handled = await handleDialerEvent(supabase, type, p, state as DialerLegState);
+      const handled = await handleDialerEvent(supabase, type, p, state as DialerLegState, (task) => after(task));
       if (handled) return NextResponse.json({ status: "ok" });
     }
 
