@@ -140,11 +140,11 @@
       var d = "";
       try { d = new URL(t.href, location.origin).hostname; } catch (e) { return; }
       if (d && d !== location.hostname) {
-        beacon("/api/track-exit", { visitor_id: v.id, session_id: s.id, from_path: location.pathname, to_url: t.href, to_domain: d });
+        beacon("/api/track-exit", { site: SITE, visitor_id: v.id, session_id: s.id, from_path: location.pathname, to_url: t.href, to_domain: d });
       }
       var cta = t.getAttribute("data-cta") || "";
       var text = (t.textContent || "").trim().toLowerCase();
-      if (cta || /sign up|get started|start free|try free|buy now|book a call|contact|demo/i.test(text)) {
+      if (cta || /sign up|get started|start free|try free|buy now|book a call|book now|contact|demo|quote|schedule|call us/i.test(text)) {
         var label = (cta || text).slice(0, 80);
         if (!seenCtas[label]) { seenCtas[label] = 1; queue("cta_click", label); }
       }
@@ -183,7 +183,7 @@
       if (buf.length === 0) return;
       // strip internal keys
       var events = buf.map(function (e) { return { kind: e.kind, detail: e.detail, value: e.value }; });
-      beacon("/api/track-intent", { visitor_id: v.id, session_id: s.id, path: location.pathname, events: events });
+      beacon("/api/track-intent", { site: SITE, visitor_id: v.id, session_id: s.id, path: location.pathname, events: events });
     }
     addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flush(); });

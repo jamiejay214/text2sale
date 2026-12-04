@@ -732,6 +732,12 @@ function BusinessSpotlight({ biz, accent }: { biz: BusinessMetrics; accent: stri
       { label: "Residential", value: n("residential").toLocaleString() },
       { label: "Commercial", value: n("commercial").toLocaleString() },
       { label: "Conv. rate", value: n("visitsTracked") ? `${biz.kpis.conversionRate.toFixed(1)}%` : "—" },
+      { label: "Started form", value: n("formStarts").toLocaleString() },
+      { label: "Avg. time on page", value: n("avgSeconds") ? `${Math.floor(n("avgSeconds") / 60)}m ${n("avgSeconds") % 60}s` : "—" },
+      { label: "Avg. scroll", value: n("avgScroll") ? `${n("avgScroll")}%` : "—" },
+      { label: "Read to bottom", value: n("readToBottom").toLocaleString() },
+      { label: "Top button", value: String(e.topButton ?? "—") },
+      { label: "Top exit link", value: String(e.topExit ?? "—") },
     ];
   } else if (biz.id === "aibusinessgrowth") {
     stats = [
@@ -768,7 +774,7 @@ function BusinessSpotlight({ biz, accent }: { biz: BusinessMetrics; accent: stri
       <div className="grid grid-cols-3 gap-2">
         {stats.map((s) => (
           <div key={s.label} className="rounded-lg border border-white/5 bg-white/[0.02] p-2 text-center">
-            <div className="font-mono text-sm font-bold text-white">{s.value}</div>
+            <div className="truncate font-mono text-sm font-bold text-white" title={s.value}>{s.value}</div>
             <div className="mt-0.5 text-[9px] uppercase tracking-wide text-white/35">{s.label}</div>
           </div>
         ))}

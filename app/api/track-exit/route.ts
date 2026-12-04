@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { palmClient } from "@/lib/palm-supabase";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -22,7 +23,7 @@ export async function OPTIONS() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { visitor_id, session_id, from_path, to_url, to_domain } = body || {};
+    const { site, visitor_id, session_id, from_path, to_url, to_domain } = body || {};
     if (!to_url) return NextResponse.json({ ok: false }, { status: 400 });
 
     let domain = to_domain || "";
@@ -30,6 +31,19 @@ export async function POST(req: NextRequest) {
       try {
         domain = new URL(to_url).hostname;
       } catch {}
+    }
+
+    // Palm & Polish exits go to its own project, never into text2sale's.
+    if (site === "palm") {
+      const palm = palmClient();
+      if (palm) await palm.from("website_exits").insert({
+        visitor_id: visitor_id || null,
+        session_id: session_id || null,
+        from_path: (from_path || "").slice(0, 500),
+        to_url: String(to_url).slice(0, 1000),
+        to_domain: domain ? domain.replace(/^www\./, "").slice(0, 200) : null,
+      });
+      return NextResponse.json({ ok: true }, { headers: { "access-control-allow-origin": "*" } });
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);

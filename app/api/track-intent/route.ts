@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { palmClient } from "@/lib/palm-supabase";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -34,7 +35,7 @@ export async function OPTIONS() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { visitor_id, session_id, path } = body || {};
+    const { site, visitor_id, session_id, path } = body || {};
 
     // Two body shapes accepted:
     //  A. SINGLE:   { kind, detail, value }                 (legacy)
@@ -55,6 +56,13 @@ export async function POST(req: NextRequest) {
       }));
 
     if (rows.length === 0) return NextResponse.json({ ok: false, error: "no valid events" }, { status: 400 });
+
+    // Palm & Polish events go to its own project, never into text2sale's.
+    if (site === "palm") {
+      const palm = palmClient();
+      if (palm) await palm.from("website_events").insert(rows);
+      return NextResponse.json({ ok: true, inserted: palm ? rows.length : 0 }, { headers: { "access-control-allow-origin": "*" } });
+    }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     await supabase.from("lead_intents").insert(rows); // single bulk insert

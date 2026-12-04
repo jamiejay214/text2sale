@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { palmClient } from "./palm-supabase";
 import { signupStep, type SignupStep } from "./signup-step";
 
 function mainClient(): SupabaseClient {
@@ -22,12 +23,6 @@ function mainClient(): SupabaseClient {
 function tqClient(): SupabaseClient | null {
   const url = process.env.TRUSTEDQUOTES_SUPABASE_URL;
   const key = process.env.TRUSTEDQUOTES_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-function palmClient(): SupabaseClient | null {
-  const url = process.env.PALM_SUPABASE_URL;
-  const key = process.env.PALM_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }

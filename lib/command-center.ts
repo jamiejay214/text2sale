@@ -15,6 +15,7 @@
 // it reports `online:false` instead of taking the whole dashboard with it.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { palmClient } from "./palm-supabase";
 import { getStripeRevenue } from "./stripe-revenue";
 import { TRAFFIC_START, easternDay, easternMidnight, REPORTING_TZ } from "./traffic-metrics";
 
@@ -95,16 +96,6 @@ function tqClient(): SupabaseClient | null {
 function abgClient(): SupabaseClient | null {
   const url = process.env.ABG_SUPABASE_URL;
   const key = process.env.ABG_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-// Palm & Polish Cleaning Co. — its own Supabase project.
-function palmClient(): SupabaseClient | null {
-  const url = process.env.PALM_SUPABASE_URL;
-  const key = process.env.PALM_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -515,6 +506,16 @@ async function buildPalmPolish(): Promise<BusinessMetrics> {
       visitsTracked = 1;
     } catch { /* visit tracking not installed yet */ }
 
+    // Engagement (scroll, time on page, button clicks, form starts) from t2s.js.
+    let activity: Record<string, unknown> = {};
+    try {
+      const { data, error } = await sb.rpc("command_activity_summary");
+      if (!error && data) activity = data as Record<string, unknown>;
+    } catch { /* activity tracking not installed yet */ }
+    const topCtas = (activity.topCtas as Series | undefined) ?? [];
+    const topExits = (activity.topExits as Series | undefined) ?? [];
+    const formStarts = Number(activity.formStarts ?? 0);
+
     biz.kpis = {
       revenue: 0,
       revenueToday: 0,
@@ -531,8 +532,18 @@ async function buildPalmPolish(): Promise<BusinessMetrics> {
       residential: residential.count ?? 0,
       commercial: commercial.count ?? 0,
       visitsTracked,
+      avgSeconds: Number(activity.avgSeconds ?? 0),
+      avgScroll: Number(activity.avgScroll ?? 0),
+      readToBottom: Number(activity.readToBottom ?? 0),
+      formStarts,
+      ctaClicks: Number(activity.ctaClicks ?? 0),
+      exitClicks: Number(activity.exitClicks ?? 0),
+      topButton: topCtas[0]?.label ?? "—",
+      topExit: topExits[0]?.label ?? "—",
     };
-    biz.funnel = [{ label: "Visitors", value: visTotal }, { label: "Quote requests", value: leads }];
+    biz.funnel = formStarts
+      ? [{ label: "Visitors", value: visTotal }, { label: "Started form", value: formStarts }, { label: "Quote requests", value: leads }]
+      : [{ label: "Visitors", value: visTotal }, { label: "Quote requests", value: leads }];
 
     const { data: recent } = await sb
       .from("quote_requests")
