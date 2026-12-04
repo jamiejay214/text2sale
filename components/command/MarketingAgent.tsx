@@ -2,7 +2,7 @@
 
 // Marketing Agent panel: the latest run of the owner's scheduled AI Marketing
 // Agent (top actions, items waiting for approval, site health, new client
-// leads, blog drafts) plus a message box the agent reads on its next run.
+// leads, blog drafts) plus a message box; a watcher on the owner's Mac starts the agent on new messages within about a minute.
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -259,7 +259,7 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
           </div>
         )}
 
-        {/* Message box: the agent reads these at the start of its next run and answers in the panel. */}
+        {/* Message box: a watcher on the owner's Mac starts the agent on new messages; it answers in the panel. */}
         <div className="mt-4 border-t border-white/5 pt-3">
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/50">Message the agent</div>
           <div className="flex gap-2">
@@ -282,7 +282,7 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
               <Send className="h-3.5 w-3.5" /> {sending ? "Sending…" : "Send"}
             </button>
           </div>
-          <div className="mt-1 text-[10px] text-white/30">The agent reads new messages at its next run (7 AM or 8 PM) and replies here.</div>
+          <div className="mt-1 text-[10px] text-white/30">The agent starts on new messages within about a minute and replies here (your Mac needs to be on).</div>
 
           {messages.length > 0 && (
             <ul className="mt-3 max-h-[320px] space-y-2 overflow-y-auto pr-1">
@@ -296,7 +296,7 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
                       <div className="mt-1 whitespace-pre-wrap text-white/80">{m.reply}</div>
                     </div>
                   ) : (
-                    <div className="mt-1.5 flex items-center gap-1 text-[10px] text-amber-300/80"><Clock className="h-3 w-3" /> Waiting for the next run</div>
+                    <div className="mt-1.5 flex items-center gap-1 text-[10px] text-amber-300/80"><Clock className="h-3 w-3" /> The agent is working on it</div>
                   )}
                 </li>
               ))}
