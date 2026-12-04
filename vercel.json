@@ -7,6 +7,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/command-center/palm-alerts",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/billing/numbers",
       "schedule": "0 8 1 * *"
     },
