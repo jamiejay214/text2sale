@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 const SITES = [
   { id: "abg", name: "AI Business Growth", color: "#22d3ee", host: "aibusinessgrowth.com" },
   { id: "tq", name: "Trusted Quotes", color: "#34d399", host: "trustedquotes.com" },
+  { id: "palm", name: "Palm & Polish Cleaning", color: "#2dd4bf", host: "palmpolishcleaningco.com" },
   { id: "text2sale", name: "Text2Sale (already installed)", color: "#a78bfa", host: "text2sale.com" },
 ] as const;
 

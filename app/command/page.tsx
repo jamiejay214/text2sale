@@ -148,7 +148,7 @@ export default function CommandCenterPage() {
   const [err, setErr] = useState<string | null>(null);
   const [scope, setScope] = useState<Scope>(() => {
     const requested = params.get("biz");
-    return requested === "text2sale" || requested === "trustedquotes" || requested === "aibusinessgrowth" || requested === "myaffordablehealthquotes" ? requested : "all";
+    return requested === "text2sale" || requested === "trustedquotes" || requested === "aibusinessgrowth" || requested === "myaffordablehealthquotes" || requested === "palmpolish" ? requested : "all";
   });
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [clock, setClock] = useState(new Date());
@@ -397,7 +397,9 @@ export default function CommandCenterPage() {
 
   // contextual 6th tile
   const ctx =
-    scope === "aibusinessgrowth"
+    scope === "palmpolish"
+      ? { label: "Quotes today", value: Number(vm.biz?.extra.leadsToday || 0), icon: <FileText className="h-4 w-4" />, color: "#818cf8" }
+      : scope === "aibusinessgrowth"
       ? { label: "Sales", value: Number(vm.biz?.extra.sales || 0), icon: <ShoppingBag className="h-4 w-4" />, color: "#818cf8" }
       : isQuoteSite(scope)
       ? { label: "Partial Leads", value: Number(vm.biz?.extra.partialLeads || 0), icon: <FileText className="h-4 w-4" />, color: "#818cf8" }
@@ -514,11 +516,11 @@ export default function CommandCenterPage() {
         </div>
         {/* KPI row */}
         <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <StatTile label={scope === "all" || scope === "text2sale" ? "CRM revenue collected" : "Revenue tracking"} value={isQuoteSite(scope) || scope === "aibusinessgrowth" ? null : vm.revenue} prefix="$" color="#34d399" icon={<DollarSign className="h-4 w-4" />} sub={isQuoteSite(scope) || scope === "aibusinessgrowth" ? "No payment source connected" : vm.mrr > 0 ? `$${Math.round(vm.revenueToday).toLocaleString()} today · $${Math.round(vm.mrr).toLocaleString()}/mo MRR` : `$${Math.round(vm.revenueToday).toLocaleString()} today`} />
+          <StatTile label={scope === "all" || scope === "text2sale" ? "CRM revenue collected" : "Revenue tracking"} value={isQuoteSite(scope) || scope === "aibusinessgrowth" || scope === "palmpolish" ? null : vm.revenue} prefix="$" color="#34d399" icon={<DollarSign className="h-4 w-4" />} sub={isQuoteSite(scope) || scope === "aibusinessgrowth" || scope === "palmpolish" ? "No payment source connected" : vm.mrr > 0 ? `$${Math.round(vm.revenueToday).toLocaleString()} today · $${Math.round(vm.mrr).toLocaleString()}/mo MRR` : `$${Math.round(vm.revenueToday).toLocaleString()} today`} />
           <StatTile label={scope === "all" ? "Site traffic" : scope === "text2sale" ? "Unique visitors" : "Visits"} value={vm.visitors} color="#22d3ee" icon={<Users className="h-4 w-4" />} sub={`${vm.visitorsWeek.toLocaleString()} last 7 days${scope === "text2sale" ? " · Since Oct 6" : ""}`} spark={vm.traffic} />
           <StatTile label={scope === "text2sale" ? "Visitors today (ET)" : "Site traffic today (ET)"} value={vm.visitorsToday} color="#38bdf8" icon={<TrendingUp className="h-4 w-4" />} spark={vm.traffic} />
           <StatTile label="Leads" value={vm.leads} color="#a855f7" icon={<Target className="h-4 w-4" />} />
-          <StatTile label={isQuoteSite(scope) ? "Completed quotes" : scope === "aibusinessgrowth" ? "Purchase events" : "Paying CRM customers"} value={isQuoteSite(scope) ? Number(vm.biz?.extra.completedLeads ?? 0) : scope === "aibusinessgrowth" ? Number(vm.biz?.extra.purchases ?? 0) : vm.customers} color="#fb7185" icon={<Zap className="h-4 w-4" />} sub={(scope === "all" || scope === "text2sale") && vm.activeSubscribers > vm.customers ? `+${vm.activeSubscribers - vm.customers} comped` : undefined} />
+          <StatTile label={isQuoteSite(scope) ? "Completed quotes" : scope === "palmpolish" ? "Commercial requests" : scope === "aibusinessgrowth" ? "Purchase events" : "Paying CRM customers"} value={isQuoteSite(scope) ? Number(vm.biz?.extra.completedLeads ?? 0) : scope === "palmpolish" ? Number(vm.biz?.extra.commercial ?? 0) : scope === "aibusinessgrowth" ? Number(vm.biz?.extra.purchases ?? 0) : vm.customers} color="#fb7185" icon={<Zap className="h-4 w-4" />} sub={(scope === "all" || scope === "text2sale") && vm.activeSubscribers > vm.customers ? `+${vm.activeSubscribers - vm.customers} comped` : undefined} />
           <StatTile label={ctx.label} value={ctx.value} color={ctx.color} icon={ctx.icon} />
         </div>
 
@@ -627,7 +629,7 @@ export default function CommandCenterPage() {
         </>
 
         <footer className="mt-8 flex items-center justify-between border-t border-white/5 pt-4 text-[11px] text-white/30">
-          <span>Command Center · text2sale · aibusinessgrowth · trustedquotes · myaffordablehealthquotes · <a href="/command/install" className="hover:text-white/60">Install tracker on other sites →</a></span>
+          <span>Command Center · text2sale · aibusinessgrowth · trustedquotes · myaffordablehealthquotes · palmpolishcleaningco · <a href="/command/install" className="hover:text-white/60">Install tracker on other sites →</a></span>
           <span className="flex items-center gap-1"><Radio className="h-3 w-3" /> Auto-refresh 45s</span>
         </footer>
       </div>
@@ -724,6 +726,12 @@ function BusinessSpotlight({ biz, accent }: { biz: BusinessMetrics; accent: stri
         label: "Email " + label.toLowerCase() + " · today ET",
         value: e["email" + label] == null ? "—" : n("email" + label).toLocaleString()
       })),
+    ];
+  } else if (biz.id === "palmpolish") {
+    stats = [
+      { label: "Residential", value: n("residential").toLocaleString() },
+      { label: "Commercial", value: n("commercial").toLocaleString() },
+      { label: "Conv. rate", value: n("visitsTracked") ? `${biz.kpis.conversionRate.toFixed(1)}%` : "—" },
     ];
   } else if (biz.id === "aibusinessgrowth") {
     stats = [

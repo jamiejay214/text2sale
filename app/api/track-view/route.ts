@@ -101,6 +101,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true }, { headers: CORS_HEADERS });
     }
 
+    // site = "palm" → Palm & Polish Cleaning Co.'s own Supabase project.
+    if (site === "palm") {
+      const palmUrl = process.env.PALM_SUPABASE_URL;
+      const palmKey = process.env.PALM_SERVICE_ROLE_KEY;
+      if (palmUrl && palmKey && !/bot|crawl|spider|headless|lighthouse/i.test(userAgent)) {
+        const palm = createClient(palmUrl, palmKey, { auth: { persistSession: false } });
+        await palm.from("website_visits").insert({
+          page: (path || "/").slice(0, 500),
+          device_type: device || null,
+          source: utm?.source || referrer_domain || null,
+          visitor_id: visitor_id || null,
+          region: region || null,
+          country: country || null,
+        });
+      }
+      return NextResponse.json({ success: true }, { headers: CORS_HEADERS });
+    }
+
     if (site === "tq") {
       const tqUrl = process.env.TRUSTEDQUOTES_SUPABASE_URL;
       const tqKey = process.env.TRUSTEDQUOTES_SERVICE_ROLE_KEY;

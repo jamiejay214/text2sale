@@ -6,6 +6,7 @@
 //   • aibusinessgrowth — website_leads
 //   • trustedquotes    — leads (completed) + partial_leads (abandoned funnel,
 //                        the highest-value recoverable segment)
+//   • palmpolish       — quote_requests (Palm & Polish's own project)
 //
 // Returns lightweight rows with click-to-act fields. Service-role reads only.
 // ─────────────────────────────────────────────────────────────────────────
@@ -24,6 +25,12 @@ function tqClient(): SupabaseClient | null {
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+function palmClient(): SupabaseClient | null {
+  const url = process.env.PALM_SUPABASE_URL;
+  const key = process.env.PALM_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
 // AI Business Growth's own project (falls back to the main project's legacy
 // website_* tables until ABG_* env is configured).
 function abgClient(): SupabaseClient {
@@ -38,7 +45,7 @@ export type LeadRow = {
   notes?: string;
   followup?: string;
   campaign?: string | null;
-  business: "text2sale" | "aibusinessgrowth" | "trustedquotes" | "myaffordablehealthquotes";
+  business: "text2sale" | "aibusinessgrowth" | "trustedquotes" | "myaffordablehealthquotes" | "palmpolish";
   kind: "signup" | "lead" | "partial";
   name: string;
   email: string | null;
@@ -55,7 +62,7 @@ export type LeadRow = {
 
 export type LeadsResult = {
   generatedAt: string;
-  counts: { text2sale: number; aibusinessgrowth: number; trustedquotes: number; myaffordablehealthquotes: number; recoverable: number };
+  counts: { text2sale: number; aibusinessgrowth: number; trustedquotes: number; myaffordablehealthquotes: number; palmpolish: number; recoverable: number };
   leads: LeadRow[];
 };
 
@@ -206,11 +213,39 @@ export async function getAllLeads(limitPer = 40): Promise<LeadsResult> {
     } catch { /* skip */ }
   }
 
+  // ── palmpolish quote requests ────────────────────────────────────────────
+  const palm = palmClient();
+  if (palm) {
+    try {
+      const { data } = await palm
+        .from("quote_requests")
+        .select("name, email, phone, client_type, service, frequency, facility, estimate_shown, location, page, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(limitPer);
+      for (const r of data || []) {
+        leads.push({
+          business: "palmpolish",
+          kind: "lead",
+          name: s(r.name) || "Quote request",
+          email: nz(r.email),
+          phone: nz(r.phone),
+          detail: [nz(r.client_type), nz(r.service) || nz(r.facility), nz(r.frequency), nz(r.estimate_shown)].filter(Boolean).join(" · ") || "Cleaning quote",
+          location: nz(r.location),
+          source: nz(r.page),
+          status: nz(r.status),
+          hot: s(r.status) === "new" && !!(nz(r.email) || nz(r.phone)),
+          at: s(r.created_at),
+        });
+      }
+    } catch { /* skip */ }
+  }
+
   const counts = {
     text2sale: leads.filter((l) => l.business === "text2sale").length,
     aibusinessgrowth: leads.filter((l) => l.business === "aibusinessgrowth").length,
     trustedquotes: leads.filter((l) => l.business === "trustedquotes").length,
     myaffordablehealthquotes: leads.filter((l) => l.business === "myaffordablehealthquotes").length,
+    palmpolish: leads.filter((l) => l.business === "palmpolish").length,
     recoverable: leads.filter((l) => l.kind === "partial" && l.hot).length,
   };
 

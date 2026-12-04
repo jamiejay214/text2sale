@@ -7,6 +7,8 @@
 //                        behind RLS, so we read it with its own service key)
 //   • myaffordablehealthquotes — shares the TrustedQuotes project; every
 //                        visitors/leads/partial_leads row carries a `site` tag
+//   • palmpolish       — Palm & Polish Cleaning Co.'s OWN Supabase project
+//                        (quote_requests + website_visits fed by t2s.js)
 //
 // Everything runs server-side with service-role keys so RLS never hides data.
 // Each business is wrapped in try/catch: if one source is down or unconfigured
@@ -21,7 +23,7 @@ export type DayPoint = { date: string; value: number };
 export type FeedItem = { kind: string; title: string; subtitle: string; at: string };
 
 export type BusinessMetrics = {
-  id: "text2sale" | "aibusinessgrowth" | "trustedquotes" | "myaffordablehealthquotes";
+  id: "text2sale" | "aibusinessgrowth" | "trustedquotes" | "myaffordablehealthquotes" | "palmpolish";
   name: string;
   domain: string;
   color: string;
@@ -93,6 +95,16 @@ function tqClient(): SupabaseClient | null {
 function abgClient(): SupabaseClient | null {
   const url = process.env.ABG_SUPABASE_URL;
   const key = process.env.ABG_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+// Palm & Polish Cleaning Co. — its own Supabase project.
+function palmClient(): SupabaseClient | null {
+  const url = process.env.PALM_SUPABASE_URL;
+  const key = process.env.PALM_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -471,6 +483,75 @@ async function buildQuoteSite(site: QuoteSite): Promise<BusinessMetrics> {
   return biz;
 }
 
+// ── palmpolish (Palm & Polish Cleaning Co.'s own Supabase project) ─────────
+export const PALM = { id: "palmpolish" as const, name: "Palm & Polish Cleaning", domain: "palmpolishcleaningco.com", color: "#2dd4bf" };
+
+async function buildPalmPolish(): Promise<BusinessMetrics> {
+  const sb = palmClient();
+  if (!sb) {
+    return emptyBiz(PALM.id, PALM.name, PALM.domain, PALM.color, false,
+      "Add PALM_SUPABASE_URL and PALM_SERVICE_ROLE_KEY to connect live data");
+  }
+  const biz = emptyBiz(PALM.id, PALM.name, PALM.domain, PALM.color, true);
+  try {
+    const [leads, leadsWeek, leadsToday, residential, commercial] = await Promise.all([
+      countSince(sb, "quote_requests", "created_at"),
+      countSince(sb, "quote_requests", "created_at", daysAgo(7)),
+      countSince(sb, "quote_requests", "created_at", startOfToday()),
+      sb.from("quote_requests").select("id", { count: "exact", head: true }).eq("client_type", "residential"),
+      sb.from("quote_requests").select("id", { count: "exact", head: true }).eq("client_type", "commercial"),
+    ]);
+
+    // Visits come from the t2s.js tracker (data-site="palm"). If the visits
+    // table isn't set up yet, still show the quote requests.
+    let visTotal = 0, visWeek = 0, visToday = 0, visitsTracked = 0;
+    try {
+      [visToday, visWeek, visTotal] = await Promise.all([
+        countSince(sb, "website_visits", "created_at", startOfToday()),
+        countSince(sb, "website_visits", "created_at", daysAgo(7)),
+        countSince(sb, "website_visits", "created_at"),
+      ]);
+      await visitCharts(sb, biz);
+      visitsTracked = 1;
+    } catch { /* visit tracking not installed yet */ }
+
+    biz.kpis = {
+      revenue: 0,
+      revenueToday: 0,
+      visitors: visTotal,
+      visitorsToday: visToday,
+      visitorsWeek: visWeek,
+      leads,
+      leadsWeek,
+      customers: 0, // A quote request is not a booked job.
+      conversionRate: visTotal ? (leads / visTotal) * 100 : 0,
+    };
+    biz.extra = {
+      quoteRequests: leads, leadsToday,
+      residential: residential.count ?? 0,
+      commercial: commercial.count ?? 0,
+      visitsTracked,
+    };
+    biz.funnel = [{ label: "Visitors", value: visTotal }, { label: "Quote requests", value: leads }];
+
+    const { data: recent } = await sb
+      .from("quote_requests")
+      .select("created_at, name, client_type, service, location")
+      .order("created_at", { ascending: false })
+      .limit(8).throwOnError();
+    biz.recent = (recent || []).map((r) => ({
+      kind: "lead",
+      title: (r.name as string) || "New quote request",
+      subtitle: [r.client_type, r.service, r.location].filter(Boolean).join(" · ") || "Quote request",
+      at: r.created_at as string,
+    }));
+  } catch (e) {
+    biz.online = false;
+    biz.note = e instanceof Error ? e.message : "read failed";
+  }
+  return biz;
+}
+
 function mergeSeries(list: Series[], limit = 8): Series {
   const m = new Map<string, number>();
   for (const s of list) for (const { label, value } of s) m.set(label, (m.get(label) || 0) + value);
@@ -519,12 +600,13 @@ async function source(id: BusinessMetrics["id"], name: string, domain: string, c
 }
 
 export async function buildOverview(): Promise<Overview> {
-  const [t2s, aibg, ...quoteSites] = await Promise.all([
+  const [t2s, aibg, palm, ...quoteSites] = await Promise.all([
     source("text2sale", "Text2Sale", "text2sale.com", "#a855f7", buildText2Sale),
     source("aibusinessgrowth", "AI Business Growth", "aibusinessgrowth.net", "#22d3ee", buildAiBusinessGrowth),
+    source(PALM.id, PALM.name, PALM.domain, PALM.color, buildPalmPolish),
     ...QUOTE_SITES.map((q) => source(q.id, q.name, q.domain, q.color, () => buildQuoteSite(q))),
   ]);
-  const businesses = [t2s, aibg, ...quoteSites];
+  const businesses = [t2s, aibg, ...quoteSites, palm];
 
   const geo: Record<string, number> = {};
   for (const b of businesses) for (const [k, n] of Object.entries(b.geo)) geo[k] = (geo[k] || 0) + n;

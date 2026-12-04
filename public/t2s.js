@@ -4,7 +4,7 @@
  *
  *    <script src="https://text2sale.com/t2s.js" data-site="abg" defer></script>
  *
- *  data-site is one of: "abg" | "tq" | "text2sale"
+ *  data-site is one of: "abg" | "tq" | "palm" | "text2sale"
  *  Sends: page views, UTMs, channel, device/browser/OS, outbound clicks,
  *  scroll milestones, form-field focuses, CTA clicks, engagement time.
  *  Privacy: never sends form input VALUES — only field names.
