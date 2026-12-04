@@ -18,6 +18,7 @@ import CommandVoice from "@/components/command/CommandVoice";
 import Intelligence from "@/components/command/Intelligence";
 import SupportChat from "@/components/SupportChat";
 import Notifications from "@/components/command/Notifications";
+import MarketingAgent from "@/components/command/MarketingAgent";
 import USMapChart from "@/components/USMapChart";
 
 type Scope = "all" | BusinessMetrics["id"];
@@ -523,6 +524,8 @@ export default function CommandCenterPage() {
           <StatTile label={isQuoteSite(scope) ? "Completed quotes" : scope === "palmpolish" ? "Commercial requests" : scope === "aibusinessgrowth" ? "Purchase events" : "Paying CRM customers"} value={isQuoteSite(scope) ? Number(vm.biz?.extra.completedLeads ?? 0) : scope === "palmpolish" ? Number(vm.biz?.extra.commercial ?? 0) : scope === "aibusinessgrowth" ? Number(vm.biz?.extra.purchases ?? 0) : vm.customers} color="#fb7185" icon={<Zap className="h-4 w-4" />} sub={(scope === "all" || scope === "text2sale") && vm.activeSubscribers > vm.customers ? `+${vm.activeSubscribers - vm.customers} comped` : undefined} />
           <StatTile label={ctx.label} value={ctx.value} color={ctx.color} icon={ctx.icon} />
         </div>
+
+        <MarketingAgent token={token} demo={demo} scope={scope} />
 
         {(scope === "all" || isQuoteSite(scope)) && (
           <SiteComparison sites={overview.businesses.filter((b) => isQuoteSite(b.id))} onPick={(id) => setScope(id)} />
