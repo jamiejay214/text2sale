@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import {
   DollarSign, Users, Target, Zap, Activity, Radio, Globe, TrendingUp,
   Download, RefreshCw, MessageSquare, UserPlus, CreditCard,
-  ShoppingBag, FileText, Wifi, WifiOff, ChevronRight, Bell, BellRing,
+  ShoppingBag, FileText, Wifi, WifiOff, ChevronRight, Bell, BellRing, Bot,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { loginUser } from "@/lib/auth";
@@ -151,6 +151,11 @@ export default function CommandCenterPage() {
     const requested = params.get("biz");
     return requested === "text2sale" || requested === "trustedquotes" || requested === "aibusinessgrowth" || requested === "myaffordablehealthquotes" || requested === "palmpolish" ? requested : "all";
   });
+  // Marketing Agent has its own tab; ?tab=agent or #marketing-agent (phone alerts) opens it.
+  const [view, setView] = useState<"dashboard" | "agent">(() => (params.get("tab") === "agent" ? "agent" : "dashboard"));
+  useEffect(() => {
+    if (window.location.hash === "#marketing-agent") setView("agent");
+  }, []);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [clock, setClock] = useState(new Date());
   const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
@@ -472,12 +477,12 @@ export default function CommandCenterPage() {
         {/* Business selector */}
         <div className="mb-6 flex flex-wrap gap-2">
           {tabs.map((t) => {
-            const activeTab = scope === t.id;
+            const activeTab = view === "dashboard" && scope === t.id;
             const b = overview.businesses.find((x) => x.id === t.id);
             return (
               <button
                 key={t.id}
-                onClick={() => setScope(t.id)}
+                onClick={() => { setScope(t.id); setView("dashboard"); }}
                 className="group relative flex items-center gap-2 overflow-hidden rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-200"
                 style={{
                   borderColor: activeTab ? `${t.color}` : "rgba(255,255,255,0.08)",
@@ -506,11 +511,30 @@ export default function CommandCenterPage() {
               </button>
             );
           })}
+          {!demo && (
+            <button
+              onClick={() => setView("agent")}
+              aria-pressed={view === "agent"}
+              className="relative flex items-center gap-2 overflow-hidden rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-200"
+              style={{
+                borderColor: view === "agent" ? "#f472b6" : "rgba(255,255,255,0.08)",
+                background: view === "agent" ? "linear-gradient(180deg, #f472b626, #f472b60d)" : "rgba(255,255,255,0.02)",
+                color: view === "agent" ? "#fff" : "rgba(255,255,255,0.5)",
+                boxShadow: view === "agent" ? "0 0 22px #f472b655, inset 0 0 16px #f472b61a" : "none",
+              }}
+            >
+              <Bot className="h-4 w-4" style={{ color: "#f472b6" }} />
+              Marketing Agent
+            </button>
+          )}
         </div>
 
         <>
         <Notifications token={token} demo={demo} />
         {!demo && <SupportChat admin token={token} initialUserId={params.get("chat") || ""} />}
+        {view === "agent" ? (
+          <MarketingAgent token={token} demo={demo} scope="all" />
+        ) : (<>
         <div className="mb-3 text-xs text-white/70" role="status">
           {overview.businesses.filter(b => scope === "all" || b.id === scope).map(b => <span key={b.id} className="mr-4 inline-block">{b.name}: {b.checkedAt ? (b.online ? "checked " : "last good read ") + timeAgo(b.checkedAt) : demo ? "demo" : "unavailable"}</span>)}
           {(scope === "all" || scope === "text2sale") && overview.businesses.find(b => b.id === "text2sale")?.extra.revenueSource === "wallet_fallback" && <span>Stripe total unavailable · showing wallet credits only.</span>}
@@ -524,8 +548,6 @@ export default function CommandCenterPage() {
           <StatTile label={isQuoteSite(scope) ? "Completed quotes" : scope === "palmpolish" ? "Commercial requests" : scope === "aibusinessgrowth" ? "Purchase events" : "Paying CRM customers"} value={isQuoteSite(scope) ? Number(vm.biz?.extra.completedLeads ?? 0) : scope === "palmpolish" ? Number(vm.biz?.extra.commercial ?? 0) : scope === "aibusinessgrowth" ? Number(vm.biz?.extra.purchases ?? 0) : vm.customers} color="#fb7185" icon={<Zap className="h-4 w-4" />} sub={(scope === "all" || scope === "text2sale") && vm.activeSubscribers > vm.customers ? `+${vm.activeSubscribers - vm.customers} comped` : undefined} />
           <StatTile label={ctx.label} value={ctx.value} color={ctx.color} icon={ctx.icon} />
         </div>
-
-        <MarketingAgent token={token} demo={demo} scope={scope} />
 
         {(scope === "all" || isQuoteSite(scope)) && (
           <SiteComparison sites={overview.businesses.filter((b) => isQuoteSite(b.id))} onPick={(id) => setScope(id)} />
@@ -629,6 +651,7 @@ export default function CommandCenterPage() {
 
         {/* Rich visitor intelligence + AI panels (scoped to the selected business) */}
         <Intelligence token={token} accent={vm.accent} demo={demo} scope={scope} bizName={vm.biz?.name} />
+        </>)}
         </>
 
         <footer className="mt-8 flex items-center justify-between border-t border-white/5 pt-4 text-[11px] text-white/30">
