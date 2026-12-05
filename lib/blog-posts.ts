@@ -59,7 +59,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: "How Fast to Text a New Insurance Lead | Text2Sale",
     title: "How fast should you text a new insurance lead?",
     description:
-      "Speed-to-lead decides whether you reach an insurance lead or your competitor does. Here is the data on response windows and how to text every lead within 5 minutes automatically.",
+      "Speed to lead decides if you reach an insurance lead or a competitor does. The data on response windows, and how to text every lead within 5 minutes.",
     excerpt:
       "The single biggest predictor of whether you reach an insurance lead is how fast you respond. Here is the data — and how to hit a 5-minute window on every lead, automatically.",
     datePublished: "2026-05-12",
@@ -3505,7 +3505,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: "Car Dealership Text Message Marketing: The Full Playbook | Text2Sale",
     title: "Text message marketing for car dealerships",
     description:
-      "How dealerships use SMS across sales, BDC, and service — internet lead response, appointment setting, equity mining, service reminders, and compliant consent capture.",
+      "How dealerships use SMS in sales, BDC and service: internet lead response, appointment setting, equity mining, service reminders and consent capture.",
     excerpt:
       "Internet leads go to four dealers at once. The one that texts back in two minutes sells the car.",
     datePublished: "2026-09-21",
@@ -4403,7 +4403,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: "How to Work Aged Insurance Leads by Text | Text2Sale",
     title: "How to work aged insurance leads by text",
     description:
-      "Aged leads cost a fraction of fresh ones and most agents waste them. Here is the texting approach that makes an aged list produce — segmentation, messaging, and volume math.",
+      "Aged leads cost a fraction of fresh ones, and most agents waste them. A texting approach that makes an aged list produce: segments, messages, volume math.",
     excerpt:
       "Aged leads are cheap because nobody works them properly. Texting is what makes the economics work.",
     datePublished: "2026-09-21",
@@ -7252,7 +7252,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: "State Mini-TCPA Laws: What Texters Need to Know | Text2Sale",
     title: "State mini-TCPA laws and what they change",
     description:
-      "Why several states have passed their own telemarketing statutes, how they differ from the federal baseline, and how businesses that text nationally handle the patchwork.",
+      "Why several states passed their own telemarketing laws, how they differ from the federal baseline, and how businesses that text nationwide handle them.",
     excerpt:
       "Meeting the federal standard is not the same as being compliant in every state you text into.",
     datePublished: "2026-09-22",

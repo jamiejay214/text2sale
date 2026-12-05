@@ -3,7 +3,7 @@ import SeoLandingPage from "@/components/SeoLandingPage";
 
 export const metadata: Metadata = {
   title: "Texting CRM for Real Estate Agents | Text2Sale",
-  description: "Text2Sale is a texting CRM for real estate agents. Send bulk SMS to buyer and seller leads, manage replies, use AI follow-up, and book more showings from one dashboard.",
+  description: "Texting CRM for real estate agents. Send bulk SMS to buyer and seller leads, manage replies, use AI follow-up and book more showings from one dashboard.",
   alternates: { canonical: "/real-estate-texting-crm" },
 };
 

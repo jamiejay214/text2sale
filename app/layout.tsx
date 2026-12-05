@@ -9,7 +9,7 @@ const META_PIXEL_ID = "959512910266492";
 
 export const metadata: Metadata = {
   title: "Text2Sale — AI Sales CRM for Texting, Calling & Business Outreach",
-  description: "AI texting, calling, and lead follow-up for sales professionals, teams, and businesses. Manage outreach, organize conversations, and book appointments with Text2Sale.",
+  description: "AI texting, calling and lead follow-up for sales pros, teams and businesses. Manage outreach, organize conversations and book appointments with Text2Sale.",
   keywords: [
     "mass texting software",
     "SMS CRM",

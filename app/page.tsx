@@ -10,7 +10,7 @@ import { SITE_URL } from "@/lib/site-pages";
 export const metadata: Metadata = {
   title: "Sales Texting CRM with Dialer & AI Follow-Up | Text2Sale",
   description:
-    "AI texting, calling, and lead follow-up for sales professionals, teams, and businesses. Manage outreach, organize conversations, and book appointments with Text2Sale.",
+    "AI texting, calling and lead follow-up for sales pros, teams and businesses. Manage outreach, organize conversations and book appointments with Text2Sale.",
   alternates: { canonical: "/" },
 };
 

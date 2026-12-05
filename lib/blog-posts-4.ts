@@ -3485,7 +3485,7 @@ export const BLOG_POSTS_4: BlogPost[] = [
     metaTitle: "Medicare Advantage Open Enrollment Texting Guide | Text2Sale",
     title: "Medicare Advantage Open Enrollment: a texting guide for agents (Jan 1 to Mar 31)",
     description:
-      "After AEP, there is a second window for people already in Medicare Advantage. What the Open Enrollment Period allows, who to contact, and the rules that apply to texting.",
+      "After AEP comes a second window for people already in Medicare Advantage: what the Open Enrollment Period allows, who to contact and the texting rules.",
     excerpt:
       "The enrollment rush ends in December. The follow-up work starts in January.",
     datePublished: "2026-10-01",

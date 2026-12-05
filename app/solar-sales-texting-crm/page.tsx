@@ -3,7 +3,7 @@ import SeoLandingPage from "@/components/SeoLandingPage";
 
 export const metadata: Metadata = {
   title: "Texting CRM for Solar Sales Teams | Text2Sale",
-  description: "Text2Sale is a texting CRM for solar sales teams. Send bulk SMS to homeowner leads, manage conversations, use AI replies, and book more solar appointments from one dashboard.",
+  description: "Texting CRM for solar sales teams. Send bulk SMS to homeowner leads, manage conversations, use AI replies and book more appointments from one dashboard.",
   alternates: { canonical: "/solar-sales-texting-crm" },
 };
 

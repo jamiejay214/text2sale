@@ -50,7 +50,7 @@ export const COMPETITORS: Competitor[] = [
     pricingUrl: "https://www.salesmessage.com/pricing",
     metaTitle: "Text2Sale vs Salesmsg (2026): Pricing, Dialer & AI Compared",
     metaDescription:
-      "Text2Sale vs Salesmsg compared: plan prices, texting costs, power and predictive dialing, AI replies, AI receptionist, and which one fits insurance agents and sales teams.",
+      "Text2Sale vs Salesmsg: plan prices, texting costs, power and predictive dialing, AI replies, AI receptionist, and which fits insurance agents best.",
     headline: "Text2Sale vs Salesmsg: business texting platform or lead follow-up CRM?",
     summary:
       "Text2Sale is built for agents who work lead lists: texting, power and predictive dialing, AI replies, an AI receptionist and appointment booking in one workspace, with its own CRM included. Salesmsg is a credit-based texting and calling platform that plugs into the CRM you already use.",

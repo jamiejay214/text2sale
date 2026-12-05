@@ -3,7 +3,7 @@ import SeoLandingPage from "@/components/SeoLandingPage";
 
 export const metadata: Metadata = {
   title: "Texting CRM for Auto Insurance Agents | Text2Sale",
-  description: "Text2Sale is a texting CRM for auto insurance agents. Send bulk SMS to auto leads, manage quote conversations, use AI replies, and book more calls from one dashboard.",
+  description: "Texting CRM for auto insurance agents. Send bulk SMS to auto leads, manage quote conversations, use AI replies and book more calls from one dashboard.",
   alternates: { canonical: "/auto-insurance-texting-crm" },
 };
 

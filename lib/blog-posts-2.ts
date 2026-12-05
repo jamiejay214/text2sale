@@ -1458,7 +1458,7 @@ export const BLOG_POSTS_2: BlogPost[] = [
     metaTitle: "Health Insurance Lead Qualifying Texts | Text2Sale",
     title: "The qualifying questions to text a health insurance lead before you call",
     description:
-      "A few well-chosen texts can tell you whether a health insurance lead is a Marketplace fit, a private plan fit, or not a fit at all — before you spend time on a call. What to ask, and what to leave for the phone.",
+      "A few well-chosen texts show if a health insurance lead fits Marketplace, a private plan or neither, before you spend time on a call. What to ask by text.",
     excerpt:
       "The right three or four texts can tell you what kind of plan a lead needs before you ever pick up the phone.",
     datePublished: "2026-09-28",

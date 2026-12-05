@@ -5,7 +5,7 @@ import TextTemplateGenerator from "@/components/tools/TextTemplateGenerator";
 export const metadata: Metadata = {
   title: "Free Insurance Text Message Templates | Text2Sale",
   description:
-    "Generate text message templates for insurance leads: first contact, aged lead re-engagement, missed calls, appointment reminders, no-shows and renewals, personalized with your agency name.",
+    "Generate text templates for insurance leads: first contact, aged leads, missed calls, reminders, no-shows and renewals, with your agency name.",
   alternates: { canonical: "/insurance-text-templates" },
   openGraph: { title: "Insurance Text Template Generator", description: "A free generator of insurance text message templates personalized with agency name, agent name and product.", url: "/insurance-text-templates", type: "website" },
 };
