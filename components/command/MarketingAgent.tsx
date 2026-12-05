@@ -2,11 +2,11 @@
 
 // Marketing Agent panel: the latest run of the owner's scheduled AI Marketing
 // Agent (top actions, items waiting for approval, site health, new client
-// leads, blog drafts) plus a message box; a watcher on the owner's Mac starts the agent on new messages within about a minute.
+// leads, blog drafts) plus a message box with one-tap Approve and Go live buttons; a watcher on the owner's Mac starts the agent on new messages within about a minute and publishes approved changes when a message says "go live".
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Bot, CheckCircle2, ChevronDown, Clock, FileText, HelpCircle, ListChecks, Send, ShieldCheck, Target, Users,
+  Bot, CheckCircle2, ChevronDown, Clock, FileText, HelpCircle, ListChecks, Rocket, Send, ShieldCheck, Target, ThumbsUp, Users,
 } from "lucide-react";
 import { Panel } from "./CommandKit";
 
@@ -86,8 +86,8 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
     return () => { controller.abort(); clearInterval(timer); };
   }, [load]);
 
-  const send = async () => {
-    const text = draft.trim();
+  const send = async (preset?: string) => {
+    const text = (preset ?? draft).trim();
     if (!text || !token || sending) return;
     setSending(true);
     try {
@@ -99,12 +99,23 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Couldn't send. Try again.");
       setMessages((m) => [body.message, ...m]);
-      setDraft("");
+      if (preset === undefined) setDraft("");
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't send. Try again.");
     } finally {
       setSending(false);
+    }
+  };
+
+  // One-tap buttons on each waiting item. The words matter: the watcher on the owner's Mac
+  // starts a go-live run only for messages that say "go live"; "Approve" only prepares.
+  const label = (a: Approval) => `#${a.n} (${a.change.replace(/\s+/g, " ").slice(0, 90)})`;
+  const approve = (a: Approval) => void send(`Approve ${label(a)}`);
+  const goLive = (a: Approval) => {
+    const where = a.site === "aibusinessgrowth" ? "\n\nAI Business Growth can't be published from here yet; the agent will prepare it and tell you." : "";
+    if (window.confirm(`Put this live on the website now?\n\n#${a.n} ${a.change}${where}\n\nThe agent publishes it, checks the live page and replies here.`)) {
+      void send(`Go live ${label(a)}`);
     }
   };
 
@@ -180,11 +191,28 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
                         <div className="mt-0.5 text-[11px] text-white/45">
                           {[a.proof && `Proof: ${a.proof}`, a.risk && `Risk: ${a.risk}`, a.effort && `Effort: ${a.effort}`].filter(Boolean).join(" · ")}
                         </div>
+                        <div className="mt-1.5 flex gap-1.5">
+                          <button
+                            onClick={() => approve(a)}
+                            disabled={sending || !token}
+                            className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-white/80 hover:bg-white/[0.08] disabled:opacity-40"
+                          >
+                            <ThumbsUp className="h-3 w-3" /> Approve
+                          </button>
+                          <button
+                            onClick={() => goLive(a)}
+                            disabled={sending || !token}
+                            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+                            style={{ background: `linear-gradient(180deg, ${ACCENT}, #db2777)` }}
+                          >
+                            <Rocket className="h-3 w-3" /> Go live
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
-                {view.approvals.length > 0 && <div className="mt-2 text-[11px] text-white/40">To approve, type below, for example: “Approve #1 and #3”.</div>}
+                {view.approvals.length > 0 && <div className="mt-2 text-[11px] text-white/40">Approve = the agent gets it ready and tells you. Go live = it publishes it, checks the live page and replies here. You can also type “Go live #1 and #3” or “Undo #1”.</div>}
               </Section>
             </div>
 
@@ -269,7 +297,7 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
               onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send(); }}
               maxLength={4000}
               rows={2}
-              placeholder="Ask a question, give it a priority, or approve items (e.g. “Approve #1 and #3. Focus on Boca Raton offices.”)"
+              placeholder="Ask a question, give it a priority, or publish items (e.g. “Go live #1 and #3. Focus on Boca Raton offices.”)"
               aria-label="Message to the Marketing Agent"
               className="min-h-[44px] flex-1 resize-y rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-pink-300/50 focus:outline-none"
             />
@@ -282,7 +310,7 @@ export default function MarketingAgent({ token, demo, scope }: { token: string |
               <Send className="h-3.5 w-3.5" /> {sending ? "Sending…" : "Send"}
             </button>
           </div>
-          <div className="mt-1 text-[10px] text-white/30">The agent starts on new messages within about a minute and replies here (your Mac needs to be on).</div>
+          <div className="mt-1 text-[10px] text-white/30">The agent starts on new messages within about a minute and replies here and on your phone (your Mac needs to be on). Publishing a change takes about 5–15 minutes.</div>
 
           {messages.length > 0 && (
             <ul className="mt-3 max-h-[320px] space-y-2 overflow-y-auto pr-1">
