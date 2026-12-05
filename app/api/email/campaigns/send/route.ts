@@ -5,6 +5,7 @@ import { buildEmail, emailCost, normalizeEmail } from "@/lib/email-content";
 import { footerFor } from "@/lib/email-design";
 import { emailConfigured, sendEmail } from "@/lib/telnyx-email";
 import { processCampaign, queueCampaign } from "@/lib/email-queue";
+import { senderFor } from "@/lib/email-senders";
 
 // Campaign actions:
 //   test      send it once to the account's reply-to address (charged as one email)
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
 
   const account = await emailAccount(database, userId);
   if (!account.ok) return NextResponse.json({ error: account.error }, { status: 412 });
-  const { data: sender } = await database.from("email_senders").select("*").eq("user_id", userId).maybeSingle();
+  const sender = await senderFor(database, userId, campaign.sender_id);
   if (!sender || sender.status !== "verified") {
     return NextResponse.json({ error: "Verify your sending domain before sending." }, { status: 412 });
   }

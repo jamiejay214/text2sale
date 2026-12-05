@@ -10,7 +10,12 @@ function load(sent) {
   const code = ts.transpileModule(readFileSync(new URL("../lib/outreach.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  const senders = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../lib/email-senders.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports: senders, require: () => ({}) });
   const stubs = {
+    "./email-senders": senders,
     "@/lib/telnyx-email": { sendEmail: async (args) => { sent.push(args); return `msg-${sent.length}`; } },
     "@/lib/email-campaigns": { unsubscribeUrl: (u, e) => `https://text2sale.com/api/email/unsubscribe?t=${u}:${e}` },
     "@/lib/email-content": { normalizeEmail: (raw) => { const e = String(raw || "").trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e) ? e : null; } },
@@ -117,4 +122,14 @@ test("sends a whole queued batch in one run instead of trickling", async () => {
   assert.equal(result.sent, 35);
   assert.equal(new Set(sent.map((m) => m.to)).size, 35);
   assert.ok(tables.outreach_emails.every((r) => r.status === "sent"));
+});
+
+test("outreach sends from the text2sale.com address even when another address is the default", async () => {
+  const sent = [];
+  const { processOutreach } = load(sent);
+  const other = { ...sender, domain: "news.affordablehealthquotes.com", from_local: "hello", is_default: true };
+  const tables = { email_senders: [other, { ...sender, is_default: false }], email_suppressions: [], outreach_emails: [row("a", "owner@acme.com")] };
+  await processOutreach(fakeDb(tables), NOW);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, "no-reply@news.text2sale.com");
 });

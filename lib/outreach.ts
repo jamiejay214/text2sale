@@ -8,6 +8,7 @@
 import { sendEmail } from "@/lib/telnyx-email";
 import { unsubscribeUrl } from "@/lib/email-campaigns";
 import { normalizeEmail } from "@/lib/email-content";
+import { sendersOf } from "./email-senders";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
@@ -50,7 +51,9 @@ export async function processOutreach(database: Db, now = new Date()): Promise<{
 
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   for (const [userId, rows] of byUser) {
-    const { data: sender } = await database.from("email_senders").select("from_local, domain, from_name, reply_to, status").eq("user_id", userId).maybeSingle();
+    // Text2Sale's own outreach goes out on a text2sale.com domain when the account has one.
+    const senders = await sendersOf(database, userId);
+    const sender = senders.find((s) => s.status === "verified" && /(^|\.)text2sale\.com$/.test(s.domain)) || senders[0] || null;
     if (!sender || sender.status !== "verified") continue; // stays queued until the sender is verified
     const { count: sentToday } = await database
       .from("outreach_emails")

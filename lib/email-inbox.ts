@@ -13,6 +13,7 @@ import { EMAIL_FROM, SUPPORT_EMAIL } from "@/lib/email-sender";
 type Db = any;
 
 type SenderRow = {
+  id: string;
   user_id: string;
   status: string;
   from_name: string | null;
@@ -48,13 +49,16 @@ export function stripQuoted(text: string): string {
 }
 
 /** Give a verified sender its reply inbox (once). Returns the inbox address, or null. */
-export async function ensureInbox(database: Db, userId: string): Promise<string | null> {
-  const { data: sender } = await database.from("email_senders").select("status, inbox_id, inbox_address").eq("user_id", userId).maybeSingle();
+export async function ensureInbox(database: Db, senderId: string): Promise<string | null> {
+  const { data: sender } = await database.from("email_senders").select("id, user_id, status, inbox_id, inbox_address, is_default").eq("id", senderId).maybeSingle();
   if (!sender || sender.status !== "verified") return null;
   if (sender.inbox_id && sender.inbox_address) return sender.inbox_address;
-  const username = `r-${userId.replace(/-/g, "").slice(0, 12)}`;
+  // One inbox per sending address. The default keeps the account-based name
+  // it always had; other addresses are named after their own row.
+  const key = sender.is_default ? sender.user_id : sender.id;
+  const username = `r-${String(key).replace(/-/g, "").slice(0, 12)}`;
   const inbox = await createInbox(username);
-  await database.from("email_senders").update({ inbox_id: inbox.id, inbox_address: inbox.address, inbox_polled_at: new Date().toISOString() }).eq("user_id", userId);
+  await database.from("email_senders").update({ inbox_id: inbox.id, inbox_address: inbox.address, inbox_polled_at: new Date().toISOString() }).eq("id", sender.id);
   return inbox.address;
 }
 
@@ -155,6 +159,6 @@ export async function pollInbox(database: Db, sender: SenderRow): Promise<number
     if (Date.parse(msg.received_at) < since) continue;
     if (await ingest(database, sender, msg)) stored++;
   }
-  await database.from("email_senders").update({ inbox_polled_at: polledAt }).eq("user_id", sender.user_id);
+  await database.from("email_senders").update({ inbox_polled_at: polledAt }).eq("id", sender.id);
   return stored;
 }

@@ -5,6 +5,7 @@ import { buildEmail, emailCost, normalizeEmail } from "@/lib/email-content";
 import { footerFor } from "@/lib/email-design";
 import { emailConfigured, sendEmail } from "@/lib/telnyx-email";
 import { replySubject } from "@/lib/email-inbox";
+import { senderFor } from "@/lib/email-senders";
 
 // Reply by email from a conversation. Charged as one email (pay first,
 // refunded if it fails), threaded under the contact's last email, and stored
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   const account = await emailAccount(database, userId);
   if (!account.ok) return NextResponse.json({ error: account.error }, { status: 412 });
-  const { data: sender } = await database.from("email_senders").select("*").eq("user_id", userId).maybeSingle();
+  const sender = await senderFor(database, userId);
   if (!sender || sender.status !== "verified") return NextResponse.json({ error: "Verify your sending domain under Campaigns → Email first." }, { status: 412 });
 
   // Thread under the last email in this conversation, if there is one.

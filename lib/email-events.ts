@@ -69,18 +69,18 @@ export async function applyEvent(database: Db, event: EmailEvent): Promise<boole
 }
 
 /** Subscribe a verified sender's domain to delivery events and catch up on what happened before. */
-export async function ensureEventWebhook(database: Db, sender: { user_id: string; provider_domain_id: string | null; webhook_id: string | null; verified_at: string | null }): Promise<number> {
+export async function ensureEventWebhook(database: Db, sender: { id: string; user_id: string; provider_domain_id: string | null; webhook_id: string | null; verified_at: string | null }): Promise<number> {
   if (!sender.provider_domain_id) return 0;
   if (!sender.webhook_id) {
     const base = (process.env.NEXT_PUBLIC_APP_URL || "https://text2sale.com").replace(/\/$/, "");
     const id = await createDomainWebhook(sender.provider_domain_id, `${base}/api/email/events`);
-    await database.from("email_senders").update({ webhook_id: id }).eq("user_id", sender.user_id);
+    await database.from("email_senders").update({ webhook_id: id }).eq("id", sender.id);
   }
   // Events from before the webhook existed. Only events for this account's
   // own message ids match, so reading account-wide events is safe.
   const from = sender.verified_at || new Date(Date.now() - 7 * 86400_000).toISOString();
   let applied = 0;
   for (const event of await listEmailEvents(from)) if (await applyEvent(database, event)) applied++;
-  await database.from("email_senders").update({ events_backfilled_at: new Date().toISOString() }).eq("user_id", sender.user_id);
+  await database.from("email_senders").update({ events_backfilled_at: new Date().toISOString() }).eq("id", sender.id);
   return applied;
 }

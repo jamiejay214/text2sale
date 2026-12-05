@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const database = db();
   const { data: senders } = await database
     .from("email_senders")
-    .select("user_id, status, from_name, reply_to, inbox_id, inbox_address, inbox_polled_at, notify_replies, provider_domain_id, webhook_id, events_backfilled_at, verified_at")
+    .select("id, user_id, status, from_name, reply_to, inbox_id, inbox_address, inbox_polled_at, notify_replies, provider_domain_id, webhook_id, events_backfilled_at, verified_at")
     .eq("status", "verified")
     .or(`inbox_polled_at.is.null,inbox_polled_at.lte.${new Date().toISOString()}`)
     .order("inbox_polled_at", { ascending: true, nullsFirst: true })
@@ -33,10 +33,10 @@ export async function GET(req: NextRequest) {
     try {
       if (!sender.inbox_id) {
         try {
-          await ensureInbox(database, sender.user_id);
+          await ensureInbox(database, sender.id);
         } catch (e) {
           // Back off an hour so a sender whose inbox can't be created isn't retried every minute.
-          await database.from("email_senders").update({ inbox_polled_at: new Date(Date.now() + 60 * 60 * 1000).toISOString() }).eq("user_id", sender.user_id);
+          await database.from("email_senders").update({ inbox_polled_at: new Date(Date.now() + 60 * 60 * 1000).toISOString() }).eq("id", sender.id);
           throw e;
         }
         continue; // collect from the next run
