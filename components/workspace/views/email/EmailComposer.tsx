@@ -64,7 +64,16 @@ export default function EmailComposer({
   onDone: (message: string) => void;
   onCancel: () => void;
 }) {
-  const sender = info.sender;
+  // The address this campaign goes out from: the one it saved, else the
+  // default (or the first verified one).
+  const verifiedSenders = (info.senders || []).filter((s) => s.status === "verified");
+  const [senderId, setSenderId] = useState<string | null>(
+    (initial?.sender_id && (info.senders || []).some((s) => s.id === initial.sender_id) ? initial.sender_id : null) ||
+      (info.sender?.status === "verified" ? info.sender.id : verifiedSenders[0]?.id) ||
+      info.sender?.id ||
+      null,
+  );
+  const sender = (info.senders || []).find((s) => s.id === senderId) || info.sender;
   const verified = sender?.status === "verified";
   const d = initial?.design || null;
 
@@ -217,12 +226,12 @@ export default function EmailComposer({
 
   const save = async (): Promise<string | null> => {
     if (sender && (fromName.trim() !== sender.from_name || (replyTo.trim() || null) !== sender.reply_to)) {
-      await authFetch("/api/email/sender", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain: sender.domain, fromLocal: sender.from_local, fromName, replyTo }) });
+      await authFetch("/api/email/sender", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderId: sender.id, domain: sender.domain, fromLocal: sender.from_local, fromName, replyTo }) });
     }
     const res = await authFetch("/api/email/campaigns", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: draftId, name: name.trim() || subject.slice(0, 60), subject, previewText, body, audience, design }),
+      body: JSON.stringify({ id: draftId, name: name.trim() || subject.slice(0, 60), subject, previewText, body, audience, design, senderId: sender?.id || null }),
     });
     const out = await json<{ campaign: { id: string } }>(res);
     if (!res.ok) {
@@ -334,6 +343,23 @@ export default function EmailComposer({
       </section>}
       <div className="em-grid">
         <section className="em-card em-editor">
+          {verifiedSenders.length > 1 && (
+            <label className="em-field">
+              <span>Send from</span>
+              <select
+                value={sender?.id || ""}
+                onChange={(e) => {
+                  const next = verifiedSenders.find((s) => s.id === e.target.value);
+                  if (!next) return;
+                  setSenderId(next.id);
+                  setFromName(next.from_name || info.account.businessName || "");
+                  setReplyTo(next.reply_to || info.account.replyTo || "");
+                }}
+              >
+                {verifiedSenders.map((s) => <option key={s.id} value={s.id}>{s.from_name ? `${s.from_name} <${s.from_local}@${s.domain}>` : `${s.from_local}@${s.domain}`}{s.is_default ? " (default)" : ""}</option>)}
+              </select>
+            </label>
+          )}
           <div className="em-row">
             <label className="em-field"><span>From name</span><input value={fromName} onChange={(e) => setFromName(e.target.value)} /></label>
             <label className="em-field"><span>Reply-to</span><input type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} /></label>

@@ -20,6 +20,7 @@ import { shouldPause } from "@/lib/email-events";
 import { zonedTimeToUtc } from "@/lib/email-schedule";
 import { uploadEmails, uploadPhones } from "@/lib/upload-phones";
 import { addTracking, clickUrl, openUrl, trackingBase, trackingSecret, withUtm } from "@/lib/email-tracking";
+import { senderFor } from "./email-senders";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
@@ -210,7 +211,7 @@ export async function processCampaign(database: Db, campaignId: string): Promise
 
   try {
     const account = await emailAccount(database, userId);
-    const { data: sender } = await database.from("email_senders").select("*").eq("user_id", userId).maybeSingle();
+    const sender = await senderFor(database, userId, campaign.sender_id);
     if (!account.ok || !sender || sender.status !== "verified") {
       await finish({ status: "Paused", pause_reason: !account.ok ? `Paused: ${account.error}` : "Paused: verify your sending domain, then resume." });
       return { sent: 0, failed: 0, skipped: 0 };

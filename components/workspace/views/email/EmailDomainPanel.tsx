@@ -18,24 +18,31 @@ const STEP_LABEL: Record<RecordAction, { text: string; tone: "info" | "warning" 
 
 export default function EmailDomainPanel({
   info,
+  sender,
+  plan,
+  adding = false,
+  onCancelAdd,
   busy,
   onAction,
   onNotice,
 }: {
   info: SenderInfo;
+  /** The address shown (null while setting up the first one or adding another). */
+  sender: Sender | null;
+  plan: DnsPlan | null;
+  adding?: boolean;
+  onCancelAdd?: () => void;
   busy: boolean;
   onAction: (payload: Record<string, unknown>) => Promise<boolean>;
   onNotice: (text: string) => void;
 }) {
-  const sender = info.sender;
   const [changing, setChanging] = useState(false);
-  const [domain, setDomain] = useState(sender?.domain || info.suggestedDomain || "");
+  const [domain, setDomain] = useState(sender?.domain || (adding ? "" : info.suggestedDomain) || "");
   const [fromName, setFromName] = useState(sender?.from_name || info.account.businessName || "");
   const [fromLocal, setFromLocal] = useState(sender?.from_local || "hello");
   const [replyTo, setReplyTo] = useState(sender?.reply_to || info.account.replyTo || "");
 
   const verified = sender?.status === "verified";
-  const plan: DnsPlan | null = info.dnsPlan;
   const planOpen = plan ? plan.steps.some((st) => st.action === "add" || st.action === "edit") : false;
   const copy = (text: string) => {
     navigator.clipboard?.writeText(text).then(() => onNotice("Copied."), () => undefined);
@@ -53,8 +60,8 @@ export default function EmailDomainPanel({
 
   return (
     <Panel>
-      <div className="v2-panel-head"><h2>Sending domain</h2>{sender && <StatusPill tone={verified ? "success" : "warning"}>{verified ? "Verified" : "Waiting for DNS"}</StatusPill>}</div>
-      {!sender && info.suggestedDomain && !changing ? (
+      <div className="v2-panel-head"><h2>{adding ? "Add a sending address" : sender ? `${sender.from_local}@${sender.domain}` : "Sending domain"}</h2>{sender && <StatusPill tone={verified ? "success" : "warning"}>{verified ? "Verified" : "Waiting for DNS"}</StatusPill>}</div>
+      {!sender && !adding && info.suggestedDomain && !changing ? (
         <div className="v2-panel-body" style={{ display: "grid", gap: 12 }}>
           <p style={{ margin: 0 }}>Send campaigns from your own domain so they land in the inbox and replies come straight to you. One click and we set it all up on <strong>{info.suggestedDomain}</strong> for you — we add the records and verify it automatically. There&apos;s no DNS to touch on your side.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -73,8 +80,8 @@ export default function EmailDomainPanel({
             <div className="v2-field"><label htmlFor="email-reply-to">Replies go to</label><input id="email-reply-to" type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} /></div>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="v2-btn v2-btn-primary" disabled={busy || !domain} onClick={() => submit({ domain, fromName, fromLocal, replyTo })}><Mail size={15} /> {sender ? "Save sending domain" : "Set up sending domain"}</button>
-            {(sender || info.suggestedDomain) && <button className="v2-btn" disabled={busy} onClick={() => setChanging(false)}>Cancel</button>}
+            <button className="v2-btn v2-btn-primary" disabled={busy || !domain} onClick={() => submit({ domain, fromName, fromLocal, replyTo })}><Mail size={15} /> {sender ? "Save sending domain" : adding ? "Add this address" : "Set up sending domain"}</button>
+            {adding ? <button className="v2-btn" disabled={busy} onClick={onCancelAdd}>Cancel</button> : (sender || info.suggestedDomain) && <button className="v2-btn" disabled={busy} onClick={() => setChanging(false)}>Cancel</button>}
           </div>
         </div>
       ) : (

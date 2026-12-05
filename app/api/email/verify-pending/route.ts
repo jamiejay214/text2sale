@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   // Only the ones we set up for the customer and are still waiting on.
   const { data: pending, error } = await db
     .from("email_senders")
-    .select("user_id, provider_domain_id")
+    .select("id, user_id, provider_domain_id")
     .eq("status", "pending")
     .eq("dns_managed", true)
     .not("provider_domain_id", "is", null)
@@ -55,14 +55,14 @@ export async function GET(req: NextRequest) {
             dns_records: status.records,
             updated_at: new Date().toISOString(),
           })
-          .eq("user_id", sender.user_id);
+          .eq("id", sender.id);
         verified += 1;
       } else {
         // Keep the latest record state so the dashboard shows current status.
         await db
           .from("email_senders")
           .update({ dns_records: status.records, updated_at: new Date().toISOString() })
-          .eq("user_id", sender.user_id);
+          .eq("id", sender.id);
         stillPending += 1;
       }
     } catch (e) {

@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
   const [{ data }, { data: stats }] = await Promise.all([
     database
       .from("email_campaigns")
-      .select("id, name, subject, preview_text, body, design, audience, status, pause_reason, recipients, sent, failed, skipped, cost, scheduled_at, local_time, hourly_limit, sent_at, created_at")
+      .select("id, name, subject, preview_text, body, design, audience, sender_id, status, pause_reason, recipients, sent, failed, skipped, cost, scheduled_at, local_time, hourly_limit, sent_at, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50),
@@ -90,6 +90,13 @@ export async function POST(req: NextRequest) {
     audience: normalizeAudience(body.audience),
     design: body.design && typeof body.design === "object" ? normalizeDesign(body.design) : null,
   };
+  // The sending address this campaign goes out from (one of this account's).
+  const senderId = text(body.senderId, 64) || null;
+  if (senderId) {
+    const { data: own } = await db().from("email_senders").select("id").eq("id", senderId).eq("user_id", auth.user.id).maybeSingle();
+    if (!own) return NextResponse.json({ error: "Pick one of your sending addresses." }, { status: 400 });
+  }
+  const saved = { ...row, sender_id: senderId };
   if (row.design?.pictureUrl) {
     const prefix = db().storage.from("email-campaign-images").getPublicUrl(auth.user.id + "/").data.publicUrl;
     if (!row.design.pictureUrl.startsWith(prefix) || !/^[0-9a-f-]{36}\.jpg$/i.test(row.design.pictureUrl.slice(prefix.length))) {
@@ -103,13 +110,13 @@ export async function POST(req: NextRequest) {
   const { data, error } = id
     ? await db()
         .from("email_campaigns")
-        .update({ ...row, updated_at: new Date().toISOString() })
+        .update({ ...saved, updated_at: new Date().toISOString() })
         .eq("id", id)
         .eq("user_id", auth.user.id)
         .eq("status", "Draft")
         .select("*")
         .single()
-    : await db().from("email_campaigns").insert(row).select("*").single();
+    : await db().from("email_campaigns").insert(saved).select("*").single();
   if (error) return NextResponse.json({ error: "Couldn't save the campaign." }, { status: 500 });
   return NextResponse.json({ campaign: data });
 }

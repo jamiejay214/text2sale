@@ -60,6 +60,9 @@ export default function EmailCampaigns({ onChannel }: { onChannel: (channel: Cha
   const [view, setView] = useState<{ mode: "list" } | { mode: "compose"; campaign: EmailCampaign | null }>({ mode: "list" });
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Which sending address the panel shows, and whether a new one is being added.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     const [s, c] = await Promise.all([authFetch("/api/email/sender"), authFetch("/api/email/campaigns")]);
@@ -84,18 +87,25 @@ export default function EmailCampaigns({ onChannel }: { onChannel: (channel: Cha
     return () => clearInterval(t);
   }, [active, view.mode, load]);
 
-  const senderAction = async (payload: Record<string, unknown>): Promise<boolean> => {
+  /** Set up, edit, verify, make default or remove a sending address. */
+  const senderAction = async (payload: Record<string, unknown>, target: Sender | null = null): Promise<boolean> => {
     setBusy(true);
     setNotice(null);
-    const res = await authFetch("/api/email/sender", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    const out = await json<{ sender: Sender; dnsPlan: DnsPlan | null }>(res);
+    const full = adding && !payload.action ? { ...payload, action: "add" } : target ? { ...payload, senderId: target.id } : payload;
+    const res = await authFetch("/api/email/sender", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(full) });
+    const out = await json<{ sender: Sender | null; dnsPlan: DnsPlan | null; senders: Sender[]; dnsPlans: Record<string, DnsPlan | null> }>(res);
     setBusy(false);
     if (!res.ok) {
       setNotice({ tone: "error", text: out.error || "Something went wrong." });
       return false;
     }
-    setInfo((cur) => (cur ? { ...cur, sender: out.sender, dnsPlan: out.dnsPlan ?? null } : cur));
-    if (payload.action === "refresh") setNotice(out.sender.status === "verified" ? { tone: "ok", text: "Your domain is verified. You can send email campaigns." } : { tone: "ok", text: "Not verified yet. DNS changes can take up to a few hours." });
+    setInfo((cur) => (cur ? { ...cur, senders: out.senders || [], dnsPlans: out.dnsPlans || {}, sender: (out.senders || [])[0] || null, dnsPlan: (out.senders || [])[0] ? (out.dnsPlans || {})[(out.senders || [])[0].id] ?? null : null } : cur));
+    setSelectedId(out.sender?.id || null);
+    setAdding(false);
+    if (payload.action === "refresh" && out.sender) setNotice(out.sender.status === "verified" ? { tone: "ok", text: "Your domain is verified. You can send email campaigns." } : { tone: "ok", text: "Not verified yet. DNS changes can take up to a few hours." });
+    if (payload.action === "default" && out.sender) setNotice({ tone: "ok", text: `${out.sender.from_local}@${out.sender.domain} is now your default sending address.` });
+    if (payload.action === "remove") setNotice({ tone: "ok", text: "Sending address removed." });
+    if (!payload.action && full.action === "add" && out.sender) setNotice({ tone: "ok", text: `Added ${out.sender.from_local}@${out.sender.domain}. Pick it under "Send from" when you write a campaign.` });
     return true;
   };
 
@@ -130,7 +140,9 @@ export default function EmailCampaigns({ onChannel }: { onChannel: (channel: Cha
     );
   }
 
-  const verified = info.sender?.status === "verified";
+  const senders = info.senders || [];
+  const verified = senders.some((s) => s.status === "verified");
+  const selected = adding ? null : senders.find((s) => s.id === selectedId) || senders[0] || null;
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -145,7 +157,41 @@ export default function EmailCampaigns({ onChannel }: { onChannel: (channel: Cha
       )}
       {notice && <div className={`v2-notice is-${notice.tone}`}>{notice.text}<button aria-label="Dismiss" onClick={() => setNotice(null)}><X size={15} /></button></div>}
       {!info.account.ok && info.account.error && <div className="v2-notice is-error">{info.account.error}</div>}
-      {(!verified || view.mode === "list") && <EmailDomainPanel key={`${info.sender?.domain || ""}${info.sender?.status || ""}`} info={info} busy={busy} onAction={senderAction} onNotice={(text) => setNotice({ tone: "ok", text })} />}
+      {view.mode === "list" && senders.length > 0 && (
+        <Panel>
+          <div className="v2-panel-head"><h2>Sending addresses</h2><button className="v2-btn" disabled={busy || adding} onClick={() => setAdding(true)}><Plus size={15} /> Add another address</button></div>
+          <div className="v2-panel-body" style={{ display: "grid", gap: 8 }}>
+            {senders.map((s) => (
+              <div key={s.id} style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", padding: "8px 10px", borderRadius: 10, border: "1px solid var(--v2-line, #e6def6)", background: !adding && selected?.id === s.id ? "rgba(124,58,237,0.06)" : "transparent" }}>
+                <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <strong>{s.from_name ? `${s.from_name} ` : ""}&lt;{s.from_local}@{s.domain}&gt;</strong>
+                  <StatusPill tone={s.status === "verified" ? "success" : "warning"}>{s.status === "verified" ? "Verified" : "Waiting for DNS"}</StatusPill>
+                  {s.is_default && <StatusPill tone="info">Default</StatusPill>}
+                </span>
+                <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {(adding || selected?.id !== s.id) && <button className="v2-btn" disabled={busy} onClick={() => { setAdding(false); setSelectedId(s.id); }}>Manage</button>}
+                  {!s.is_default && <button className="v2-btn" disabled={busy} onClick={() => senderAction({ action: "default" }, s)}>Make default</button>}
+                  {!s.is_default && <button className="v2-btn" disabled={busy} onClick={() => { if (window.confirm(`Remove ${s.from_local}@${s.domain}? Campaigns can no longer send from it.`)) senderAction({ action: "remove" }, s); }}>Remove</button>}
+                </span>
+              </div>
+            ))}
+            <small style={{ opacity: 0.75 }}>Each campaign picks its address under &quot;Send from&quot;. Replies to your inbox conversations go out from the default.</small>
+          </div>
+        </Panel>
+      )}
+      {(!verified || view.mode === "list") && (
+        <EmailDomainPanel
+          key={adding ? "adding" : `${selected?.id || ""}${selected?.domain || ""}${selected?.status || ""}`}
+          info={info}
+          sender={selected}
+          plan={selected ? info.dnsPlans?.[selected.id] ?? null : null}
+          adding={adding}
+          onCancelAdd={() => setAdding(false)}
+          busy={busy}
+          onAction={(payload) => senderAction(payload, selected)}
+          onNotice={(text) => setNotice({ tone: "ok", text })}
+        />
+      )}
 
       {view.mode === "compose" ? (
         <EmailComposer

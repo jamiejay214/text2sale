@@ -2,6 +2,8 @@ import type { DnsPlan } from "@/lib/email-dns";
 import type { EmailDesign } from "@/lib/email-design";
 
 export type Sender = {
+  id: string;
+  is_default: boolean;
   domain: string;
   from_name: string;
   from_local: string;
@@ -15,8 +17,12 @@ export type SenderInfo = {
   enabled: boolean;
   account: { ok: boolean; error: string | null; businessName: string; address: string; replyTo: string | null; logoUrl: string | null; industry: string | null };
   suggestedDomain: string | null;
+  /** The default sending address. */
   sender: Sender | null;
   dnsPlan: DnsPlan | null;
+  /** Every sending address, the default first. */
+  senders: Sender[];
+  dnsPlans: Record<string, DnsPlan | null>;
 };
 
 export type Audience = { lists: string[]; tags: string[]; sources?: string[]; uploads?: string[] };
@@ -29,6 +35,7 @@ export type EmailCampaign = {
   body: string;
   design: Partial<EmailDesign> | null;
   audience: Audience | null;
+  sender_id?: string | null;
   status: "Draft" | "Scheduled" | "Sending" | "Sent" | "Paused" | "Cancelled";
   pause_reason?: string | null;
   results?: EmailResults;
