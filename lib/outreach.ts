@@ -10,8 +10,29 @@ import { unsubscribeUrl } from "@/lib/email-campaigns";
 import { normalizeEmail } from "@/lib/email-content";
 import { sendersOf } from "./email-senders";
 
-/** The sending address reserved for Text2Sale's cold outreach. */
-export const OUTREACH_DOMAIN = process.env.OUTREACH_EMAIL_DOMAIN || "news.text2sale.com";
+/**
+ * Sending domains reserved for Text2Sale's cold outreach, best first. Cold
+ * email lives on its own domain (text2sale.space) so it can't hurt the
+ * reputation of text2sale.com, which customer campaigns and trial emails use.
+ * Until text2sale.space is verified, outreach stays on news.text2sale.com.
+ */
+export const OUTREACH_DOMAINS = (process.env.OUTREACH_EMAIL_DOMAIN || "text2sale.space,news.text2sale.com")
+  .split(",")
+  .map((d) => d.trim().toLowerCase())
+  .filter(Boolean);
+
+/**
+ * Daily outreach limit for a sending address verified at `verifiedAt`: a new
+ * domain starts small and builds up over four weeks, so inboxes see a steady
+ * ramp rather than a burst from an unknown sender.
+ */
+export function warmupCap(verifiedAt: string | null | undefined, now: Date, cap: number = DAILY_CAP): number {
+  const at = verifiedAt ? new Date(verifiedAt).getTime() : NaN;
+  if (!Number.isFinite(at)) return Math.min(cap, 50);
+  const days = Math.floor((now.getTime() - at) / 86_400_000);
+  const step = days < 7 ? 50 : days < 14 ? 100 : days < 21 ? 200 : days < 28 ? 350 : cap;
+  return Math.min(cap, step);
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
@@ -54,12 +75,12 @@ export async function processOutreach(database: Db, now = new Date()): Promise<{
 
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   for (const [userId, rows] of byUser) {
-    // Cold outreach stays on its own address (news.text2sale.com) so it can't
-    // drag down the reputation of the address customer campaigns use. Only if
-    // that address is gone does it fall back to another text2sale.com one.
+    // Cold outreach goes out on its own domain (OUTREACH_DOMAINS, best first)
+    // so it can't drag down the address customer campaigns use. Only if none
+    // of those is verified does it fall back to another text2sale.com one.
     const senders = await sendersOf(database, userId);
     const sender =
-      senders.find((s) => s.status === "verified" && s.domain === OUTREACH_DOMAIN) ||
+      OUTREACH_DOMAINS.map((d) => senders.find((s) => s.status === "verified" && s.domain === d)).find(Boolean) ||
       senders.find((s) => s.status === "verified" && /(^|\.)text2sale\.com$/.test(s.domain)) ||
       senders[0] ||
       null;
@@ -70,7 +91,7 @@ export async function processOutreach(database: Db, now = new Date()): Promise<{
       .eq("user_id", userId)
       .in("status", ["sending", "sent"])
       .gte("sent_at", dayStart);
-    const allowance = Math.min(PER_RUN, DAILY_CAP - (sentToday || 0));
+    const allowance = Math.min(PER_RUN, warmupCap(sender.verified_at, now) - (sentToday || 0));
     if (allowance <= 0) continue;
 
     const batch = rows.slice(0, allowance);

@@ -143,3 +143,17 @@ test("outreach stays on news.text2sale.com when a newer text2sale.com address is
   assert.equal(sent.length, 1);
   assert.equal(sent[0].from, "no-reply@news.text2sale.com");
 });
+
+test("outreach moves to text2sale.space once it is verified, starting at 50 a day", async () => {
+  const sent = [];
+  const { processOutreach, warmupCap } = load(sent);
+  const space = { ...sender, domain: "text2sale.space", from_local: "hello", is_default: false, verified_at: NOW.toISOString() };
+  const rows = Array.from({ length: 80 }, (_, i) => row(`r${i}`, `p${i}@acme.com`));
+  const tables = { email_senders: [{ ...sender, is_default: true, verified_at: "2026-01-01T00:00:00Z" }, space], email_suppressions: [], outreach_emails: rows };
+  await processOutreach(fakeDb(tables), NOW);
+  assert.ok(sent.length > 0 && sent.length <= 50);
+  assert.ok(sent.every((m) => m.from === "hello@text2sale.space"));
+  assert.equal(warmupCap(NOW.toISOString(), NOW), 50);
+  assert.equal(warmupCap(new Date(NOW.getTime() - 10 * 86400000).toISOString(), NOW), 100);
+  assert.equal(warmupCap("2026-01-01T00:00:00Z", NOW), 500);
+});
