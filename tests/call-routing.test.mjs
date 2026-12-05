@@ -248,3 +248,14 @@ test('free trial: a Dialer trial gets its calls routed; a Text trial does not', 
   assert.equal(await routeInboundCall(db({ ...trial, plan: { key: 'dialer' } }), call), 'forward');
   assert.equal(await routeInboundCall(db({ ...trial, plan: { key: 'text' } }), call), null);
 });
+
+test('number modes map to the AI and forwarding flags and back', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const ts = (await import('typescript')).default;
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync('lib/number-routing.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, { exports });
+  for (const mode of exports.NUMBER_MODES) assert.equal(exports.modeOf(exports.flagsFor(mode)), mode);
+  assert.deepEqual({ ...exports.flagsFor('cell') }, { aiOff: true, forwardEnabled: true });
+  assert.equal(exports.modeOf({}), 'ai');
+});

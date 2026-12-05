@@ -324,6 +324,8 @@ export async function routeOverflow(
   const profile = await loadRoutingProfile(db, call.userId);
   if (!profile || profile.paused || !canCall(profile)) return false;
   if ((Number(profile.wallet_balance) || 0) < CALL_RATE_INBOUND_PER_MIN) return false;
+  // A number set to go straight to the owner's cell (no AI) skips the agents too.
+  if (aiOffFor(profile.owned_numbers, call.businessNumber) && forwardingTarget(profile.owned_numbers, call.businessNumber)) return false;
 
   const { data: links } = await db
     .from("calling_sponsors")

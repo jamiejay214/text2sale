@@ -4,12 +4,15 @@ import { authenticateWorkspace as authenticate } from "@/lib/workspace-auth";
 import { toE164 } from "@/lib/browser-calls";
 import { CALL_RATE_FORWARD_PER_MIN } from "@/lib/call-pricing";
 import type { OwnedNumber } from "@/lib/types";
+import { flagsFor, modeOf, NUMBER_MODES, usesCell, type NumberMode } from "@/lib/number-routing";
 
 // ─── /api/call-forwarding ─────────────────────────────────────────────────
-// GET   → { available, enabled, number, ratePerMinute, numbers: [{ number, aiAnswers }] }
-// PATCH → { enabled?, number?, aiAnswers?: { number, on } }
-// aiAnswers switches the AI receptionist off (or back on) for one business
-// number, so that number's calls go straight to forwarding.
+// GET   → { available, enabled, number, ratePerMinute, numbers: [{ number, alias, mode, aiAnswers }] }
+// PATCH → { number?, route?: { number, mode }, enabled?, aiAnswers?: { number, on } }
+// `number` is the cell calls forward to (shared by all business numbers).
+// `route` picks how one business number's calls are handled
+// (lib/number-routing.ts): AI receptionist, AI then cell, cell, or browser.
+// `enabled` and `aiAnswers` are the older account-wide switches.
 // When on, inbound calls the AI receptionist isn't taking ring this cell
 // instead of the browser (lib/call-routing.ts). The setting is stored on
 // each of the account's numbers in profiles.owned_numbers, so it needs no
@@ -23,7 +26,7 @@ function current(numbers: OwnedNumber[]) {
   return {
     enabled: numbers.some((n) => n.forwardEnabled),
     number: withSetting?.forwardTo || "",
-    numbers: numbers.map((n) => ({ number: n.number, alias: n.alias || "", aiAnswers: !n.aiOff })),
+    numbers: numbers.map((n) => ({ number: n.number, alias: n.alias || "", mode: modeOf(n), aiAnswers: !n.aiOff })),
   };
 }
 
@@ -57,7 +60,6 @@ export async function PATCH(req: NextRequest) {
 
   const now = current(numbers);
   let number: string | null = now.number || null;
-  let enabled = now.enabled;
   if ("number" in body) {
     const raw = String(body.number || "").trim();
     if (!raw) {
@@ -71,9 +73,20 @@ export async function PATCH(req: NextRequest) {
       number = e164;
     }
   }
-  if ("enabled" in body) {
-    if (typeof body.enabled !== "boolean") return NextResponse.json({ error: "Invalid setting value." }, { status: 400 });
-    enabled = body.enabled;
+  if ("enabled" in body && typeof body.enabled !== "boolean") return NextResponse.json({ error: "Invalid setting value." }, { status: 400 });
+  if (body.enabled === true && !number) return NextResponse.json({ error: "Add the number to forward calls to first." }, { status: 400 });
+
+  // One number's choice.
+  let route: { number: string; mode: NumberMode } | null = null;
+  if ("route" in body) {
+    const r = body.route as { number?: unknown; mode?: unknown } | null;
+    const target = toE164(String(r?.number || ""));
+    const mode = String(r?.mode || "") as NumberMode;
+    if (!target || !NUMBER_MODES.includes(mode) || !numbers.some((n) => toE164(n.number) === target)) {
+      return NextResponse.json({ error: "Pick one of your business numbers and how its calls are answered." }, { status: 400 });
+    }
+    if (usesCell(mode) && !number) return NextResponse.json({ error: "Save your cell number first, then choose to forward to it." }, { status: 400 });
+    route = { number: target, mode };
   }
   let aiToggle: { number: string; on: boolean } | null = null;
   if ("aiAnswers" in body) {
@@ -84,19 +97,18 @@ export async function PATCH(req: NextRequest) {
     }
     aiToggle = { number: target, on: a.on };
   }
-  if (!number) enabled = false;
-  if ("enabled" in body && body.enabled && !number) {
-    return NextResponse.json({ error: "Add the number to forward calls to first." }, { status: 400 });
-  }
 
-  // Apply to every business number on the account.
-  const updated = numbers.map((n) => ({
-    ...n,
-    forwardEnabled: enabled,
-    forwardTo: number,
-    ...(aiToggle && toE164(n.number) === aiToggle.number ? { aiOff: !aiToggle.on } : {}),
-  }));
+  const updated = numbers.map((n) => {
+    const own = toE164(n.number);
+    let next: OwnedNumber = { ...n, forwardTo: number };
+    if (typeof body.enabled === "boolean") next.forwardEnabled = body.enabled;
+    if (route && own === route.number) next = { ...next, ...flagsFor(route.mode) };
+    if (aiToggle && own === aiToggle.number) next.aiOff = !aiToggle.on;
+    // No cell saved: nothing can forward.
+    if (!number) next.forwardEnabled = false;
+    return next;
+  });
   const { error: saveError } = await db.from("profiles").update({ owned_numbers: updated }).eq("id", auth.user.id);
   if (saveError) return NextResponse.json({ error: "Could not save call forwarding." }, { status: 500 });
-  return NextResponse.json({ ...current(updated), enabled, number: number || "", ratePerMinute: CALL_RATE_FORWARD_PER_MIN });
+  return NextResponse.json({ ...current(updated), number: number || "", ratePerMinute: CALL_RATE_FORWARD_PER_MIN });
 }
