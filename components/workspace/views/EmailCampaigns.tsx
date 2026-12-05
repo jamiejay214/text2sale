@@ -52,12 +52,27 @@ function sendAgain(c: EmailCampaign): EmailCampaign {
   return { ...c, id: "", name: `${c.name} (resend)`.slice(0, 120), status: "Draft", recipients: 0, sent: 0, failed: 0, skipped: 0, cost: 0, scheduled_at: null, local_time: null, sent_at: null, pause_reason: null };
 }
 
+/** sessionStorage key the Leads page uses to hand over picked leads. */
+export const PICKED_KEY = "t2s_email_contact_ids";
+
 export default function EmailCampaigns({ onChannel }: { onChannel: (channel: Channel) => void }) {
   const [info, setInfo] = useState<SenderInfo | null>(null);
   const [campaigns, setCampaigns] = useState<EmailCampaign[]>([]);
   const [health, setHealth] = useState<EmailResults | null>(null);
   const [rate, setRate] = useState(0);
-  const [view, setView] = useState<{ mode: "list" } | { mode: "compose"; campaign: EmailCampaign | null }>({ mode: "list" });
+  // Leads picked on the Leads page ("Email" on one or more leads) open the
+  // composer straight away, addressed to just them.
+  const [view, setView] = useState<{ mode: "list" } | { mode: "compose"; campaign: EmailCampaign | null; picked?: string[] }>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(PICKED_KEY);
+      if (raw) {
+        window.sessionStorage.removeItem(PICKED_KEY);
+        const ids = (JSON.parse(raw) as unknown[]).filter((id): id is string => typeof id === "string");
+        if (ids.length) return { mode: "compose", campaign: null, picked: ids };
+      }
+    } catch { /* storage blocked: start on the list */ }
+    return { mode: "list" };
+  });
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // Which sending address the panel shows, and whether a new one is being added.
@@ -198,6 +213,7 @@ export default function EmailCampaigns({ onChannel }: { onChannel: (channel: Cha
           info={info}
           rate={rate}
           initial={view.campaign}
+          presetAudience={view.picked?.length ? { lists: [], tags: [], contacts: view.picked } : null}
           footerDefaults={campaigns[0]?.design || null}
           channelSwitch={channelSwitch}
           onCancel={() => { setView({ mode: "list" }); load(); }}

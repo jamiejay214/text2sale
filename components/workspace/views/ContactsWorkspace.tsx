@@ -159,6 +159,12 @@ export default function ContactsWorkspace({ profile, onNavigate }: WorkspaceView
   const selectionCount = allMatching ? total : selected.size;
   const isSelected = (id: string) => allMatching || selected.has(id);
   const clearSelection = () => { setAllMatching(false); setSelected(new Set()); };
+  // Email one lead or the ones ticked: open an email campaign addressed to just them.
+  const emailLeads = (ids: string[]) => {
+    if (!ids.length) return;
+    try { window.sessionStorage.setItem("t2s_email_contact_ids", JSON.stringify(ids.slice(0, 5000))); } catch { return; }
+    onNavigate("campaigns");
+  };
 
   const togglePage = () => {
     if (allPageSelected) { clearSelection(); return; }
@@ -307,6 +313,7 @@ export default function ContactsWorkspace({ profile, onNavigate }: WorkspaceView
             {!allMatching && allPageSelected && total > contacts.length && <button onClick={() => { setSelected(new Set()); setAllMatching(true); }}>Select all {total.toLocaleString()} contacts</button>}
             <select value={campaignChoice} onChange={(event) => setCampaignChoice(event.target.value)}><option value="">Choose campaign…</option>{campaigns.map((campaign) => <option value={campaign.id} key={campaign.id}>{campaign.name}</option>)}</select>
             <button onClick={assignCampaign} disabled={!campaignChoice}>Assign</button>
+            {!allMatching && <button onClick={() => emailLeads([...selected])} title="Write one email to the selected leads"><Mail size={14} /> Email</button>}
             <button onClick={exportPage}><Download size={14} /> Export</button>
             <button className="is-danger" onClick={removeSelected}><Trash2 size={14} /> Delete</button>
             <button className="is-clear" onClick={clearSelection}>Clear</button>
@@ -324,7 +331,7 @@ export default function ContactsWorkspace({ profile, onNavigate }: WorkspaceView
                   <td>{contact.campaign ? <StatusPill tone="info">{contact.campaign}</StatusPill> : <span className="v2-muted-cell">Unassigned</span>}</td>
                   <td>{contact.lead_source || <span className="v2-muted-cell">—</span>}</td>
                   <td>{contact.dnc ? <StatusPill tone="danger">Do not contact</StatusPill> : <StatusPill tone="success">Textable</StatusPill>}</td>
-                  <td><div className="v2-row-actions"><button title="Open conversation" onClick={() => { window.sessionStorage.setItem("t2s_contact_id", contact.id); onNavigate("conversations"); }}><MessageSquare size={15} /></button><button title={contact.dnc ? "Remove DNC" : "Mark DNC"} onClick={() => toggleDnc(contact)}><Ban size={15} /></button><button title="Delete" onClick={() => removeOne(contact)}><MoreHorizontal size={16} /></button></div></td>
+                  <td><div className="v2-row-actions">{contact.email && !contact.dnc && <button title={`Email ${displayName(contact)}`} onClick={() => emailLeads([contact.id])}><Mail size={15} /></button>}<button title="Open conversation" onClick={() => { window.sessionStorage.setItem("t2s_contact_id", contact.id); onNavigate("conversations"); }}><MessageSquare size={15} /></button><button title={contact.dnc ? "Remove DNC" : "Mark DNC"} onClick={() => toggleDnc(contact)}><Ban size={15} /></button><button title="Delete" onClick={() => removeOne(contact)}><MoreHorizontal size={16} /></button></div></td>
                 </tr>
               ))}
             </tbody>

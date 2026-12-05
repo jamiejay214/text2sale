@@ -50,6 +50,7 @@ export default function EmailComposer({
   info,
   rate,
   initial,
+  presetAudience,
   footerDefaults,
   channelSwitch,
   onDone,
@@ -58,6 +59,8 @@ export default function EmailComposer({
   info: SenderInfo;
   rate: number;
   initial: EmailCampaign | null;
+  /** Leads picked on the Leads page ("Email" on one or more leads). */
+  presetAudience?: Audience | null;
   /** The footer the account used last, so a custom name or address carries over to new campaigns. */
   footerDefaults?: Pick<EmailDesign, "footerName" | "footerAddress" | "footerNote" | "footerUnsubscribe"> | null;
   channelSwitch: ReactNode;
@@ -78,7 +81,7 @@ export default function EmailComposer({
   const d = initial?.design || null;
 
   const [draftId, setDraftId] = useState<string | null>(initial?.id || null);
-  const [name, setName] = useState(initial?.name || "");
+  const [name, setName] = useState(initial?.name || (presetAudience?.contacts?.length ? (presetAudience.contacts.length === 1 ? "Email to one lead" : `Email to ${presetAudience.contacts.length} leads`) : ""));
   const [fromName, setFromName] = useState(sender?.from_name || info.account.businessName || "");
   const [replyTo, setReplyTo] = useState(sender?.reply_to || info.account.replyTo || "");
   const [subject, setSubject] = useState(initial?.subject || "");
@@ -106,7 +109,7 @@ export default function EmailComposer({
   const [footerUnsubscribe, setFooterUnsubscribe] = useState((d || footerDefaults)?.footerUnsubscribe || "Unsubscribe");
   const [editingFooter, setEditingFooter] = useState(false);
 
-  const [audience, setAudience] = useState<Audience>(initial?.audience || { lists: [], tags: [] });
+  const [audience, setAudience] = useState<Audience>(initial?.audience || presetAudience || { lists: [], tags: [] });
   const [groups, setGroups] = useState<Groups | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [editingAudience, setEditingAudience] = useState(false);
@@ -142,7 +145,7 @@ export default function EmailComposer({
   const audienceKey = JSON.stringify(audience);
   useEffect(() => {
     let alive = true;
-    authFetch(`/api/email/campaigns?audience=${encodeURIComponent(audienceKey)}`)
+    authFetch("/api/email/campaigns", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "summary", audience: JSON.parse(audienceKey) }) })
       .then((r) => json<Summary>(r))
       .then((s) => { if (alive) setSummary({ willReceive: s.willReceive || 0, unsubscribed: s.unsubscribed || 0, bounced: s.bounced || 0 }); });
     return () => { alive = false; };
@@ -280,7 +283,8 @@ export default function EmailComposer({
     });
 
   const fileName = (id: string) => groups?.uploads.find((u) => u.id === id)?.name || "Uploaded file";
-  const audienceText = [...(audience.uploads || []).map(fileName), ...(audience.sources || []), ...audience.lists, ...audience.tags];
+  const picked = audience.contacts?.length || 0;
+  const audienceText = [...(picked ? [`${picked.toLocaleString()} picked lead${picked === 1 ? "" : "s"}`] : []), ...(audience.uploads || []).map(fileName), ...(audience.sources || []), ...audience.lists, ...audience.tags];
   const match = (name: string) => !groupSearch.trim() || name.toLowerCase().includes(groupSearch.trim().toLowerCase());
   const chips = (kind: keyof Audience, items: Group[], key: (g: Group) => string = (g) => g.name, limit = 40) => {
     const selected = audience[kind] || [];

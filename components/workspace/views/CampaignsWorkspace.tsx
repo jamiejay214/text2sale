@@ -131,7 +131,10 @@ export default function CampaignsWorkspace({ profile, onNavigate }: WorkspaceVie
   const [pendingContactIds, setPendingContactIds] = useState<string[]>([]);
   const [assignOnCreate, setAssignOnCreate] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [channel, setChannel] = useState<Channel>("text");
+  // "Email" on the Leads page opens the email side with the picked leads.
+  const [channel, setChannel] = useState<Channel>(() => {
+    try { return window.sessionStorage.getItem("t2s_email_contact_ids") ? "email" : "text"; } catch { return "text"; }
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
