@@ -3502,7 +3502,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
   {
     slug: "car-dealership-text-message-marketing",
-    metaTitle: "Car Dealership Text Message Marketing: The Full Playbook | Text2Sale",
+    metaTitle: "Car Dealership Text Message Marketing Playbook | Text2Sale",
     title: "Text message marketing for car dealerships",
     description:
       "How dealerships use SMS in sales, BDC and service: internet lead response, appointment setting, equity mining, service reminders and consent capture.",
