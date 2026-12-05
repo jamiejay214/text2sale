@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { palmClient } from "@/lib/palm-supabase";
+import { isBotHit } from "@/lib/bot-filter";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     // Palm & Polish events go to its own project, never into text2sale's.
     if (site === "palm") {
-      const palm = palmClient();
+      const palm = isBotHit(req.headers.get("user-agent") || "", { webdriver: body?.webdriver, path }) ? null : palmClient();
       if (palm) await palm.from("website_events").insert(rows);
       return NextResponse.json({ ok: true, inserted: palm ? rows.length : 0 }, { headers: { "access-control-allow-origin": "*" } });
     }

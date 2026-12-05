@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isBotHit } from "@/lib/bot-filter";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
     if (site === "palm") {
       const palmUrl = process.env.PALM_SUPABASE_URL;
       const palmKey = process.env.PALM_SERVICE_ROLE_KEY;
-      if (palmUrl && palmKey && !/bot|crawl|spider|headless|lighthouse/i.test(userAgent)) {
+      if (palmUrl && palmKey && !isBotHit(userAgent, { screen, viewport, webdriver: body?.webdriver, path })) {
         const palm = createClient(palmUrl, palmKey, { auth: { persistSession: false } });
         await palm.from("website_visits").insert({
           page: (path || "/").slice(0, 500),

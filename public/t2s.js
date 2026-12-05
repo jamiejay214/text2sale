@@ -94,7 +94,11 @@
   function init() {
     var ua = navigator.userAgent || "";
     // Skip bots/crawlers — saves DB writes
-    if (/bot|crawl|spider|slurp|bing|google|yahoo|duckduck|baidu|yandex|facebookexternalhit|whatsapp|telegram|discord|preview|lighthouse|pagespeed|headless/i.test(ua)) return;
+    if (/bot|crawl|spider|slurp|bing|google|yahoo|duckduck|baidu|yandex|facebookexternalhit|whatsapp|telegram|discord|preview|lighthouse|pagespeed|headless|phantom|selenium|puppeteer|playwright|gptbot|claude|perplexity|bytespider|ahrefs|semrush|screenshot|prerender/i.test(ua)) return;
+    // Automated browsers (webdriver) and tiny/zero windows are not people.
+    if (navigator.webdriver || !(innerWidth > 0 && innerHeight > 0)) return;
+    // The owner's own devices: signing in to a business admin page sets this.
+    try { if (localStorage.getItem("t2s_ignore") === "1") return; } catch (e) {}
     var v = getVid(), s = getSid();
     var info = parseUA(ua);
     var qp = new URLSearchParams(location.search);
@@ -189,6 +193,13 @@
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flush(); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  // Count a page only once it is actually shown (not prerendered or opened in a hidden tab).
+  function whenVisible() {
+    if (document.visibilityState === "visible") return init();
+    document.addEventListener("visibilitychange", function once() {
+      if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", once); init(); }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", whenVisible);
+  else whenVisible();
 })();
