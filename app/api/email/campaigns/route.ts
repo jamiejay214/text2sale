@@ -81,6 +81,12 @@ export async function POST(req: NextRequest) {
   const auth = await authenticateWorkspace(req);
   if (!auth.ok) return auth.response;
   const body = await req.json().catch(() => ({}));
+  // Who an audience reaches, sent in the body because a list of picked leads
+  // is too long for a URL.
+  if (body.action === "summary") {
+    const summary = await audienceSummary(db(), auth.user.id, normalizeAudience(body.audience));
+    return NextResponse.json({ willReceive: summary.receive.length, unsubscribed: summary.unsubscribed, bounced: summary.bounced, rate: EMAIL_RATE });
+  }
   const row = {
     user_id: auth.user.id,
     name: text(body.name, 120),

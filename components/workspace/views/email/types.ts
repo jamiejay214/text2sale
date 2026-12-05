@@ -25,7 +25,7 @@ export type SenderInfo = {
   dnsPlans: Record<string, DnsPlan | null>;
 };
 
-export type Audience = { lists: string[]; tags: string[]; sources?: string[]; uploads?: string[] };
+export type Audience = { lists: string[]; tags: string[]; sources?: string[]; uploads?: string[]; contacts?: string[] };
 
 export type EmailCampaign = {
   id: string;

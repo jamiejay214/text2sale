@@ -26,7 +26,7 @@ import { senderFor } from "./email-senders";
 type Db = any;
 
 /** Contacts in ANY of these lead lists, tags, lead sources or uploaded files; null = everyone with an email. */
-export type Audience = { lists: string[]; tags: string[]; sources?: string[]; uploads?: string[] };
+export type Audience = { lists: string[]; tags: string[]; sources?: string[]; uploads?: string[]; contacts?: string[] };
 
 const PER_SECOND = Math.max(1, Number(process.env.TELNYX_EMAIL_MAX_PER_SECOND) || 10);
 /** Most emails one run sends for one campaign, to stay inside the function time limit. */
@@ -51,13 +51,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const strings = (v: unknown, max: number) =>
   Array.isArray(v) ? [...new Set(v.map((s) => String(s ?? "").trim()).filter(Boolean))].slice(0, max).map((s) => s.slice(0, 200)) : [];
 
+/** Most leads one campaign can name individually (picked on the Leads page). */
+export const MAX_PICKED = 5000;
+
 export function normalizeAudience(a: unknown): Audience | null {
   if (!a || typeof a !== "object") return null;
   const lists = strings((a as Audience).lists, 20);
   const tags = strings((a as Audience).tags, 20);
   const sources = strings((a as Audience).sources, 50);
   const uploads = strings((a as Audience).uploads, 30).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-  return lists.length || tags.length || sources.length || uploads.length ? { lists, tags, sources, uploads } : null;
+  // Leads picked one by one on the Leads page.
+  const contacts = strings((a as Audience).contacts, MAX_PICKED).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  return lists.length || tags.length || sources.length || uploads.length || contacts.length ? { lists, tags, sources, uploads, contacts } : null;
 }
 
 type AudienceRow = { id: string; email: string | null; state: string | null };
@@ -94,6 +99,7 @@ export async function audienceContacts(database: Db, userId: string, audience: A
     return out;
   };
   const phoneChunks = chunk(phones);
+  const contactChunks = chunk(audience.contacts || []);
   const emailChunks = chunk(emails);
   const groups = await Promise.all([
     audience.lists.length ? all((q) => q.in("campaign", audience.lists)) : Promise.resolve([]),
@@ -101,6 +107,7 @@ export async function audienceContacts(database: Db, userId: string, audience: A
     audience.sources?.length ? all((q) => q.in("lead_source", audience.sources)) : Promise.resolve([]),
     ...phoneChunks.map((part) => all((q) => q.in("phone", part))),
     ...emailChunks.map((part) => all((q) => q.in("email", part))),
+    ...contactChunks.map((part) => all((q) => q.in("id", part))),
   ]);
   const byId = new Map<string, AudienceRow>();
   for (const row of groups.flat()) byId.set(row.id, row);
