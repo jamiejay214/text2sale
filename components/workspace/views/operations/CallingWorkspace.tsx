@@ -344,9 +344,17 @@ function Dialer({ profile, onNavigate }: Props) {
   );
 }
 
-type ForwardingState = { available: boolean; enabled: boolean; number: string; ratePerMinute?: number; error?: string; numbers?: { number: string; alias: string; aiAnswers: boolean }[] };
+type NumberMode = "ai" | "ai_then_cell" | "cell" | "browser";
+type ForwardingState = { available: boolean; enabled: boolean; number: string; ratePerMinute?: number; error?: string; numbers?: { number: string; alias: string; mode: NumberMode; aiAnswers: boolean }[] };
 
-/** Ring your cell for inbound calls the AI receptionist isn't taking. */
+const MODE_LABEL: Record<NumberMode, string> = {
+  ai: "AI receptionist",
+  ai_then_cell: "AI receptionist, else my cell",
+  cell: "Forward to my cell (no AI)",
+  browser: "Ring my browser phone (no AI)",
+};
+
+/** Your cell number, and how each business number's calls are answered. */
 function CallForwarding() {
   const [state, setState] = useState<ForwardingState | null>(null);
   const [number, setNumber] = useState("");
@@ -360,7 +368,7 @@ function CallForwarding() {
       .catch(() => setState({ available: false, enabled: false, number: "", error: "Could not load call forwarding." }));
   }, []);
 
-  const save = async (patch: { enabled?: boolean; number?: string; aiAnswers?: { number: string; on: boolean } }) => {
+  const save = async (patch: { number?: string; route?: { number: string; mode: NumberMode } }) => {
     setSaving(true);
     setMessage(null);
     try {
@@ -369,11 +377,17 @@ function CallForwarding() {
       if (!response.ok) { setMessage({ tone: "error", text: data.error || "Could not save call forwarding." }); return; }
       setState((current) => ({ ...(current || { available: true }), available: true, enabled: data.enabled, number: data.number, ratePerMinute: data.ratePerMinute, numbers: data.numbers || current?.numbers }));
       setNumber(prettyPhone(data.number || ""));
-      if (patch.aiAnswers) {
-        const which = prettyPhone(patch.aiAnswers.number);
-        setMessage({ tone: "success", text: patch.aiAnswers.on ? `The AI receptionist answers ${which} again.` : `The AI won't answer ${which}. Its calls ${data.enabled ? `forward to ${prettyPhone(data.number)}` : "ring your browser (turn on forwarding to ring your cell)"}.` });
+      if (patch.route) {
+        const which = prettyPhone(patch.route.number);
+        const text: Record<NumberMode, string> = {
+          ai: `The AI receptionist answers ${which}.`,
+          ai_then_cell: `The AI receptionist answers ${which}; when it isn't taking calls, they ring ${prettyPhone(data.number)}.`,
+          cell: `Calls to ${which} now go straight to ${prettyPhone(data.number)}, with no AI.`,
+          browser: `Calls to ${which} now ring your browser phone, with no AI.`,
+        };
+        setMessage({ tone: "success", text: text[patch.route.mode] });
       } else {
-        setMessage({ tone: "success", text: data.enabled ? `Calls now forward to ${prettyPhone(data.number)}.` : "Saved." });
+        setMessage({ tone: "success", text: data.number ? `Your cell is ${prettyPhone(data.number)}. Pick which numbers forward to it below.` : "Saved." });
       }
     } finally {
       setSaving(false);
@@ -384,26 +398,27 @@ function CallForwarding() {
   return (
     <Panel className="v2-forwarding-card">
       <div className="v2-panel-head">
-        <div><h2>Call forwarding</h2><p>Ring your cell when someone calls your business number</p></div>
-        {state?.available && <label className="v2-compact-switch">{state.enabled ? "On" : "Off"}<input type="checkbox" checked={state.enabled} disabled={saving} onChange={(event) => void save({ enabled: event.target.checked })} /><i /></label>}
+        <div><h2>Call forwarding</h2><p>Choose, number by number, who answers: the AI receptionist, your cell or your browser</p></div>
       </div>
       {!state ? <p className="v2-forwarding-note">Loading…</p> : !state.available ? <p className="v2-forwarding-note">{state.error || "Call forwarding is unavailable right now."}</p> : <>
         <div className="v2-forwarding-row">
           <PhoneForwarded size={16} />
-          <input aria-label="Forward calls to" inputMode="tel" placeholder="Your cell, e.g. (555) 123-4567" value={number} onChange={(event) => setNumber(event.target.value.replace(/[^0-9+() -]/g, ""))} />
+          <input aria-label="Your cell number" inputMode="tel" placeholder="Your cell, e.g. (555) 123-4567" value={number} onChange={(event) => setNumber(event.target.value.replace(/[^0-9+() -]/g, ""))} />
           <button className="v2-btn" disabled={saving || number === savedNumber} onClick={() => void save({ number })}>{saving ? "Saving…" : "Save number"}</button>
         </div>
-        <p className="v2-forwarding-note">When on, calls the AI receptionist isn&apos;t answering ring this phone instead of your browser. Forwarded calls are ${(state.ratePerMinute || 0.04).toFixed(3)}/minute (the incoming minute plus the forwarded minute), charged from your wallet.</p>
+        <p className="v2-forwarding-note">Forwarded calls are ${(state.ratePerMinute || 0.04).toFixed(3)}/minute (the incoming minute plus the forwarded minute), charged from your wallet.</p>
         {!!state.numbers?.length && (
           <div className="v2-number-ai">
-            <h3>AI receptionist by number</h3>
-            <p className="v2-forwarding-note">Turn the AI off for a number to send its calls straight to you, with no AI talking.</p>
+            <h3>Who answers each number</h3>
             {state.numbers.map((n) => (
               <div key={n.number} className="v2-number-ai-row">
                 <div><strong>{prettyPhone(n.number)}</strong>{n.alias ? <small>{n.alias}</small> : null}</div>
-                <label className="v2-compact-switch">{n.aiAnswers ? "AI answers" : "Rings you"}<input type="checkbox" checked={n.aiAnswers} disabled={saving} onChange={(event) => void save({ aiAnswers: { number: n.number, on: event.target.checked } })} /><i /></label>
+                <select aria-label={`Who answers ${prettyPhone(n.number)}`} value={n.mode} disabled={saving} onChange={(event) => void save({ route: { number: n.number, mode: event.target.value as NumberMode } })}>
+                  {(Object.keys(MODE_LABEL) as NumberMode[]).map((mode) => <option key={mode} value={mode} disabled={!state.number && (mode === "cell" || mode === "ai_then_cell")}>{MODE_LABEL[mode]}</option>)}
+                </select>
               </div>
             ))}
+            {!state.number && <p className="v2-forwarding-note">Save your cell number above to forward a number to it.</p>}
           </div>
         )}
       </>}
