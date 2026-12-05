@@ -10,6 +10,9 @@ import { unsubscribeUrl } from "@/lib/email-campaigns";
 import { normalizeEmail } from "@/lib/email-content";
 import { sendersOf } from "./email-senders";
 
+/** The sending address reserved for Text2Sale's cold outreach. */
+export const OUTREACH_DOMAIN = process.env.OUTREACH_EMAIL_DOMAIN || "news.text2sale.com";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
 
@@ -51,9 +54,15 @@ export async function processOutreach(database: Db, now = new Date()): Promise<{
 
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   for (const [userId, rows] of byUser) {
-    // Text2Sale's own outreach goes out on a text2sale.com domain when the account has one.
+    // Cold outreach stays on its own address (news.text2sale.com) so it can't
+    // drag down the reputation of the address customer campaigns use. Only if
+    // that address is gone does it fall back to another text2sale.com one.
     const senders = await sendersOf(database, userId);
-    const sender = senders.find((s) => s.status === "verified" && /(^|\.)text2sale\.com$/.test(s.domain)) || senders[0] || null;
+    const sender =
+      senders.find((s) => s.status === "verified" && s.domain === OUTREACH_DOMAIN) ||
+      senders.find((s) => s.status === "verified" && /(^|\.)text2sale\.com$/.test(s.domain)) ||
+      senders[0] ||
+      null;
     if (!sender || sender.status !== "verified") continue; // stays queued until the sender is verified
     const { count: sentToday } = await database
       .from("outreach_emails")

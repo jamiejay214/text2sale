@@ -133,3 +133,13 @@ test("outreach sends from the text2sale.com address even when another address is
   assert.equal(sent.length, 1);
   assert.equal(sent[0].from, "no-reply@news.text2sale.com");
 });
+
+test("outreach stays on news.text2sale.com when a newer text2sale.com address is the default", async () => {
+  const sent = [];
+  const { processOutreach } = load(sent);
+  const fresh = { ...sender, domain: "mail.text2sale.com", from_local: "hello", is_default: true };
+  const tables = { email_senders: [fresh, { ...sender, is_default: false }], email_suppressions: [], outreach_emails: [row("a", "owner@acme.com")] };
+  await processOutreach(fakeDb(tables), NOW);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, "no-reply@news.text2sale.com");
+});
