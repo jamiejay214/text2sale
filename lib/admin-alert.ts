@@ -73,13 +73,15 @@ async function getAdminFromNumber(): Promise<string | null> {
   }
 }
 
-export async function sendAdminAlertSMS(body: string): Promise<void> {
+// `fromNumber` (10 digits) sends from a specific business number, e.g. the
+// Palm & Polish line, so the owner can tell alerts apart and reply/call back.
+export async function sendAdminAlertSMS(body: string, fromNumber?: string): Promise<void> {
   if (!telnyxApiKey) {
     console.warn("[admin-alert] TELNYX_API_KEY not set — skipping SMS");
     return;
   }
 
-  const fromDigits = await getAdminFromNumber();
+  const fromDigits = fromNumber?.replace(/\D/g, "") || (await getAdminFromNumber());
   if (!fromDigits) {
     console.warn("[admin-alert] No owned from-number resolved — skipping SMS");
     return;

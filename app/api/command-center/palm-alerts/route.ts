@@ -14,6 +14,10 @@ export const runtime = "nodejs";
 
 const LOOKBACK_MS = 2 * 24 * 3600 * 1000;
 
+// Alerts come from the Palm & Polish line, (813) 538-1108, the number that
+// forwards calls to the owner's cell.
+const PALM_FROM = "8135381108";
+
 const SERVICE_LABEL: Record<string, string> = {
   standard: "Standard cleaning",
   deep: "Deep cleaning",
@@ -86,7 +90,7 @@ export async function GET(req: NextRequest) {
       // Only the run that created the alert texts the owner, so texts never repeat.
       if (Array.isArray(rows) && rows.length > 0) {
         sent++;
-        await sendAdminAlertSMS(`${title}\n${bits.join("\n")}`).catch(() => {});
+        await sendAdminAlertSMS(`${title}\n${bits.join("\n")}`, PALM_FROM).catch(() => {});
       }
     } catch {
       // Best-effort: an alert failure must never break the cron.
@@ -148,7 +152,7 @@ async function alertNewBookings(palm: any, db: any, since: string): Promise<numb
     try {
       if (await claim(db, { event_key: `palm-booking-${b.id}`, kind: "signup", title, body: bits.join(" · "), url: "/command?biz=palmpolish" })) {
         n++;
-        await sendAdminAlertSMS(`${title}\n${bits.join("\n")}\nDetails: palmpolishcleaningco.com/admin`).catch(() => {});
+        await sendAdminAlertSMS(`${title}\n${bits.join("\n")}\nDetails: palmpolishcleaningco.com/admin`, PALM_FROM).catch(() => {});
       }
     } catch (e) {
       console.error("[palm-alerts]", e);
@@ -222,6 +226,6 @@ async function textNewVisitors(palm: any, db: any): Promise<number> {
   });
   const more = data.length > 5 ? `\n+ ${data.length - 5} more` : "";
   const head = data.length === 1 ? "👀 Someone is on palmpolishcleaningco.com right now" : `👀 ${data.length} people just came to palmpolishcleaningco.com`;
-  await sendAdminAlertSMS(`${head}\n${lines.join("\n")}${more}\nSee them: palmpolishcleaningco.com/admin/#visitors`).catch(() => {});
+  await sendAdminAlertSMS(`${head}\n${lines.join("\n")}${more}\nSee them: palmpolishcleaningco.com/admin/#visitors`, PALM_FROM).catch(() => {});
   return data.length;
 }
