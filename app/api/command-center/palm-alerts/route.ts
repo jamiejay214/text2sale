@@ -93,15 +93,75 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const visitors = await textNewVisitors(palm).catch(() => 0);
-  return NextResponse.json({ quotes: data?.length ?? 0, alerted: sent, visitors_texted: visitors });
+  const bookings = await alertNewBookings(palm, db, since).catch((e) => {
+    console.error("[palm-alerts] bookings failed:", e);
+    return 0;
+  });
+  const visitors = await textNewVisitors(palm, db).catch((e) => {
+    console.error("[palm-alerts] visitors failed:", e);
+    return 0;
+  });
+  return NextResponse.json({ quotes: data?.length ?? 0, alerted: sent, bookings_alerted: bookings, visitors_texted: visitors });
+}
+
+type AlertRow = { event_key: string; kind: string; title: string; body: string; url: string };
+
+// Claims an alert in command_notifications. True only for the run that created
+// it, so overlapping cron runs never alert twice.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function claim(db: any, row: AlertRow): Promise<boolean> {
+  const { data, error } = await db
+    .from("command_notifications")
+    .upsert({ ...row, title: row.title.slice(0, 120), body: row.body.slice(0, 300) }, { onConflict: "event_key", ignoreDuplicates: true })
+    .select("id");
+  if (error) throw new Error(`claim ${row.event_key}: ${error.message}`);
+  return Array.isArray(data) && data.length > 0;
+}
+
+// ---- New online bookings (palmpolishcleaningco.com/book, Stripe) -------------
+// Alerts once the card is saved. Before this, a booking only sent an email,
+// and only if the customer stayed on the confirmation page.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function alertNewBookings(palm: any, db: any, since: string): Promise<number> {
+  const { data, error } = await palm
+    .from("bookings")
+    .select("id,ref,status,clean_date,arrival_window,name,phone,email,city,service,bedrooms,bathrooms,frequency,price,deposit_paid")
+    .gte("created_at", since)
+    .in("status", ["booked", "paid", "charge_failed"])
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) throw new Error(`bookings: ${error.message}`);
+  let n = 0;
+  for (const b of (data || []) as Record<string, unknown>[]) {
+    const title = `📅 Palm & Polish BOOKING ${clean(b.ref, 20)}: ${clean(b.name, 60) || "New customer"}`;
+    const deposit = Number(b.deposit_paid) > 0 ? ` (deposit $${Number(b.deposit_paid).toFixed(2)} paid)` : "";
+    const bits = [
+      [clean(b.clean_date, 12), clean(b.arrival_window, 30)].filter(Boolean).join(", "),
+      [SERVICE_LABEL[clean(b.service, 20)] || "Cleaning", b.bedrooms ? `${clean(b.bedrooms, 4)} bd` : "", b.bathrooms ? `${clean(b.bathrooms, 4)} ba` : "", clean(b.frequency, 20)]
+        .filter(Boolean)
+        .join(", "),
+      `$${Number(b.price || 0).toFixed(2)}${deposit}`,
+      clean(b.city, 40),
+      b.phone ? fmtPhone(clean(b.phone, 30)) : "",
+      clean(b.email, 80),
+    ].filter(Boolean);
+    try {
+      if (await claim(db, { event_key: `palm-booking-${b.id}`, kind: "signup", title, body: bits.join(" · "), url: "/command?biz=palmpolish" })) {
+        n++;
+        await sendAdminAlertSMS(`${title}\n${bits.join("\n")}\nDetails: palmpolishcleaningco.com/admin`).catch(() => {});
+      }
+    } catch (e) {
+      console.error("[palm-alerts]", e);
+    }
+  }
+  return n;
 }
 
 // ---- "Someone is on your website" texts --------------------------------------
 // Reads new visits from Palm's own visitor tracker (site_sessions, written by
 // palmpolishcleaningco.com/api/track, which already drops bots and the owner's
-// own devices). Each visit is claimed by setting owner_texted_at, so a visit is
-// texted once even if cron runs overlap. Several new visitors in one minute go
+// own devices). Each visit is claimed as a "visit" row in command_notifications,
+// so a visit is texted once even if cron runs overlap. Several new visitors in one minute go
 // out as one text.
 const VISIT_FRESH_MS = 10 * 60 * 1000;
 const PAGE_LABEL = (p: string) => {
@@ -126,18 +186,35 @@ function visitSource(v: Record<string, unknown>) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function textNewVisitors(palm: any): Promise<number> {
+async function textNewVisitors(palm: any, db: any): Promise<number> {
   const fresh = new Date(Date.now() - VISIT_FRESH_MS).toISOString();
-  const now = new Date().toISOString();
-  const { data, error } = await palm
+  const { data: rows, error } = await palm
     .from("site_sessions")
-    .update({ owner_texted_at: now })
-    .is("owner_texted_at", null)
+    .select("id,city,region,device,visit_number,landing_page,utm_source,referrer_domain,ad_click")
     .gte("started_at", fresh)
-    .select("city,region,device,visit_number,landing_page,exit_page,utm_source,referrer_domain,ad_click");
-  if (error || !data || data.length === 0) return 0;
+    .order("started_at", { ascending: true })
+    .limit(50);
+  if (error) throw new Error(`site_sessions: ${error.message}`);
   // Visits older than the window are never texted (e.g. right after this goes live).
-  const lines = (data as Record<string, unknown>[]).slice(0, 5).map((v) => {
+  // Each visit is claimed in command_notifications (so it also shows in the
+  // Command Center feed) and texted only by the run that claimed it.
+  const data: Record<string, unknown>[] = [];
+  for (const v of (rows || []) as Record<string, unknown>[]) {
+    const where = [clean(v.city, 40), clean(v.region, 4)].filter(Boolean).join(", ") || "somewhere";
+    const ok = await claim(db, {
+      event_key: `palm-visit-${clean(v.id, 64)}`,
+      kind: "visit",
+      title: "New Palm & Polish website visit",
+      body: `${where} · ${visitSource(v)} · ${clean(v.landing_page, 120) || "/"}`,
+      url: "/command?biz=palmpolish",
+    }).catch((e) => {
+      console.error("[palm-alerts]", e);
+      return false;
+    });
+    if (ok) data.push(v);
+  }
+  if (data.length === 0) return 0;
+  const lines = data.slice(0, 5).map((v) => {
     const where = [clean(v.city, 40), clean(v.region, 4)].filter(Boolean).join(", ") || "somewhere";
     const dev = clean(v.device, 12).toLowerCase() || "device";
     const returning = Number(v.visit_number) > 1 ? ` (visit #${v.visit_number})` : "";
