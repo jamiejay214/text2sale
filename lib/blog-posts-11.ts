@@ -399,7 +399,7 @@ const ARTICLES: NewArticle[] = [
       "Open enrollment is the busiest season of the year. Here is how to plan your dialing around it.",
     tags: ["Predictive dialer", "Health insurance", "Dialer"],
     intro: [
-      "For agents selling under-65 health insurance, the ACA open enrollment period is when most of the year's policies get written. On HealthCare.gov it runs from November 1 to January 15, and plans picked by December 15 start on January 1. Some state exchanges use different dates.",
+      "For agents selling under-65 health insurance, the ACA open enrollment period is when most of the year's policies get written. For 2027 coverage, HealthCare.gov extended its dates: plans picked by December 22 start on January 1, and open enrollment ends January 31. State exchanges set their own dates.",
       "The agents who do best plan their calling before November, not during it.",
     ],
     sections: [
@@ -418,7 +418,7 @@ const ARTICLES: NewArticle[] = [
       {
         heading: "November to mid-December: volume",
         paragraphs: [
-          "This is when predictive dialing on aged leads and past applicants pays off. Mention the December 15 deadline for January 1 coverage. Dial across time zones through the day, starting east and moving west.",
+          "This is when predictive dialing on aged leads and past applicants pays off. Mention the deadline for January 1 coverage in the lead's state (December 22, 2026 on HealthCare.gov). Dial across time zones through the day, starting east and moving west.",
         ],
         bullets: [
           "Mornings: Eastern and Central leads",
@@ -427,15 +427,15 @@ const ARTICLES: NewArticle[] = [
         ],
       },
       {
-        heading: "After December 15 and January",
+        heading: "After the January 1 cutoff",
         paragraphs: [
-          "Remaining prospects can still enroll until January 15 for coverage starting February 1 on HealthCare.gov. After that, only people with a qualifying life event can enroll, so note life changes in your call notes for special enrollment follow-ups.",
+          "Remaining prospects can still enroll until January 31, 2027 on HealthCare.gov, usually for coverage starting February 1. After that, only people with a qualifying life event can enroll, so note life changes in your call notes for special enrollment follow-ups.",
         ],
       },
     ],
     keyTakeaways: [
-      "HealthCare.gov open enrollment runs November 1 to January 15.",
-      "Enrollment by December 15 means coverage starts January 1.",
+      "HealthCare.gov open enrollment for 2027 coverage runs November 1 to January 31.",
+      "On HealthCare.gov, enrolling by December 22, 2026 means coverage starts January 1.",
       "Call existing clients first, then dial aged lists for volume.",
       "Note life events for special enrollment follow-up.",
     ],

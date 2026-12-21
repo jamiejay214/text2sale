@@ -49,7 +49,7 @@ export default function Page() {
         {
           heading: "Time campaigns to enrollment windows",
           paragraphs: [
-            "Individual health coverage is tied to enrollment windows. Open Enrollment on HealthCare.gov generally runs November 1 through January 15, some state exchanges set their own dates, and outside that window people usually need a qualifying life event, such as losing other coverage, moving, or having a baby, to get a Special Enrollment Period.",
+            "Individual health coverage is tied to enrollment windows. Open Enrollment on HealthCare.gov for 2027 coverage runs November 1 through January 31, state exchanges set their own dates, and outside that window people usually need a qualifying life event, such as losing other coverage, moving, or having a baby, to get a Special Enrollment Period.",
             "Segment your lists so the right message reaches the right person: an Open Enrollment reminder to past quote requests who never enrolled, a renewal check-in to existing clients, and a special enrollment message only to leads who told you about a qualifying event. If you help people enroll in Marketplace plans, also document the consumer consent CMS requires before you assist.",
           ],
         },

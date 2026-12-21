@@ -88,7 +88,9 @@ KEY SELLING POINTS:
 - Network flexibility (HMO vs PPO vs EPO)
 
 ENROLLMENT PERIODS:
-- Open Enrollment: November 1 - January 15 (USE THIS FOR URGENCY)
+- Open Enrollment for 2027 coverage on HealthCare.gov ends January 31, 2027. Enroll by December 22, 2026 for a January 1 start; after that, coverage starts February 1.
+- State-run marketplaces set their own dates (for example Georgia, Illinois, Kentucky, Colorado, Maryland, Nevada, Virginia). Ask which state the lead lives in before naming a deadline, and tell them to confirm it on their state's site
+- Only mention a deadline that is still ahead. Never say a deadline has passed or is today unless you are sure
 - Special Enrollment: qualifying life events (job loss, marriage, baby, moving)
 - Year-round for Medicaid/CHIP
 - "Don't wait until you're sick — that's like buying car insurance after the accident"
