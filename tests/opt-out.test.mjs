@@ -53,3 +53,12 @@ test("a first message that already says how to opt out gets no extra trigger", (
     "Hi Jamie, it's Sam with Acme Health. Want a quick quote? Reply STOP to opt out.",
   );
 });
+
+test("FCC standardized revocation words are honored on inbound replies", () => {
+  for (const reply of ["Revoke", "revoke please", "Opt out", "opt-out", "OPTOUT", "Please opt out of these texts", "stop.", "Unsubscribe me"]) {
+    assert.equal(exports.isFccRevocationReply(reply), true, reply);
+  }
+  for (const reply of ["Yes I'm still looking", "Can you call me at 3?", "What does the plan cover", "Stopwatch"]) {
+    assert.equal(exports.isFccRevocationReply(reply), false, reply);
+  }
+});

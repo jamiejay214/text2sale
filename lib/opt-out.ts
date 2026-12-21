@@ -8,6 +8,25 @@ export const MANDATORY_OPT_OUT_KEYWORDS = [
   "UNSUBSCRIBE",
 ] as const;
 
+// FCC 47 CFR 64.1200(a)(10)(ii), effective Nov 25, 2026 (91 FR 67214): a reply
+// with any of these standardized words revokes consent to texts. Used only for
+// INBOUND replies; outgoing footer checks keep using MANDATORY_OPT_OUT_KEYWORDS.
+export const FCC_REVOCATION_WORDS = [
+  "STOP",
+  "QUIT",
+  "END",
+  "REVOKE",
+  "OPT OUT",
+  "CANCEL",
+  "UNSUBSCRIBE",
+] as const;
+
+/** True when an inbound reply contains an FCC standardized revocation word. */
+export function isFccRevocationReply(message: string): boolean {
+  const padded = ` ${normalizeForMatch(message).replace(/\bOPTOUT\b/g, "OPT OUT")} `;
+  return FCC_REVOCATION_WORDS.some((word) => padded.includes(` ${word} `));
+}
+
 export const DEFAULT_FIRST_MESSAGE_OPT_OUT = "N";
 
 export const DEFAULT_OPT_OUT_SETTINGS: OptOutSettings = {

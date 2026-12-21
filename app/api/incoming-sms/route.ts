@@ -6,7 +6,7 @@ import { shouldAiSkipReply } from "@/lib/ai-decline-check";
 import { verifyTelnyxSignature, allowUnverifiedInDev } from "@/lib/telnyx-verify";
 import { hasAiAccess } from "@/lib/messaging-status";
 import { spendableBalance } from "@/lib/call-metering";
-import { MANDATORY_OPT_OUT_KEYWORDS, normalizeOptOutSettings } from "@/lib/opt-out";
+import { MANDATORY_OPT_OUT_KEYWORDS, isFccRevocationReply, normalizeOptOutSettings } from "@/lib/opt-out";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -247,7 +247,9 @@ export async function POST(req: NextRequest) {
     const isOptOut =
       stopKeywords.includes(bodyUpper) ||
       stopKeywords.includes(firstToken) ||
-      MANDATORY_STOP.some((k) => wordSet.has(k));
+      MANDATORY_STOP.some((k) => wordSet.has(k)) ||
+      // FCC standardized words incl. REVOKE and "OPT OUT" (effective 2026-11-25).
+      isFccRevocationReply(body);
     // Opt-in keywords only mean "subscribe me again" from someone who has
     // opted out. A subscribed lead answering "Yes" to "still looking for
     // coverage?" was getting a "you're subscribed" auto-text and the reply

@@ -62,6 +62,10 @@ export const PRIORITY_PAGES: PriorityPage[] = [
   { path: "/blog/ringy-vs-text2sale-insurance-crm", updated: "2026-10-04", priority: 0.7 },
   { path: "/blog/texting-aged-insurance-leads", updated: "2026-09-21", priority: 0.6 },
 
+  { path: "/blog/fcc-text-opt-out-rule-2026-revoke-words", updated: "2026-12-16", priority: 0.6 },
+  { path: "/blog/fcc-one-to-one-consent-rule-insurance-agents", updated: "2026-12-16", priority: 0.6 },
+  { path: "/blog/cms-agent-broker-registration-moratorium-2027", updated: "2026-12-16", priority: 0.6 },
+
   // Legal
   { path: "/privacy-policy", updated: "2026-04-18", priority: 0.3 },
   { path: "/terms", updated: "2026-04-18", priority: 0.3 },
