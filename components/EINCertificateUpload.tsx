@@ -9,9 +9,11 @@ type Props = {
   userId: string;
   authFetch: (url: string, init?: RequestInit) => Promise<Response>;
   readOnly?: boolean;
+  /** Told whether a certificate is on file, once known and after an upload. */
+  onStatus?: (hasCertificate: boolean) => void;
 };
 
-export default function EINCertificateUpload({ userId, authFetch, readOnly = false }: Props) {
+export default function EINCertificateUpload({ userId, authFetch, readOnly = false, onStatus }: Props) {
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [certificate, setCertificate] = useState<EINCertificate | null>(null);
@@ -33,6 +35,7 @@ export default function EINCertificateUpload({ userId, authFetch, readOnly = fal
         if (controller.signal.aborted) return;
         if (!response.ok || !data.success) throw new Error(data.error || "Could not check your certificate.");
         setCertificate(data.certificate);
+        onStatus?.(!!data.certificate);
         setError("");
       } catch (cause) {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not check your certificate.");
@@ -42,7 +45,7 @@ export default function EINCertificateUpload({ userId, authFetch, readOnly = fal
     };
     void load();
     return () => controller.abort();
-  }, [authFetch, userId, reload]);
+  }, [authFetch, userId, reload, onStatus]);
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -58,6 +61,7 @@ export default function EINCertificateUpload({ userId, authFetch, readOnly = fal
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Your certificate could not be saved. Please try again.");
       setCertificate(data.certificate);
+      onStatus?.(true);
       setNotice("Certificate saved privately. Your registration continues from its current step.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Your certificate could not be saved. Please try again.");

@@ -146,6 +146,8 @@ export type A2PRegistration = {
   /** Something only the operator can fix (Telnyx balance, credentials, a stalled site). */
   adminAlert?: { code: string; message: string; at: string; notifiedAt?: string } | null;
   desiredAreaCode?: string | null;
+  /** Guided setup answers saved before the details are submitted. */
+  setupDraft?: import("./setup-flow").SetupDraft | null;
   /** Set once the customer's website has answered a live check. */
   siteLiveAt?: string | null;
   brandIdentityStatus?: string | null;

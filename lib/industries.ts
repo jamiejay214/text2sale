@@ -385,6 +385,12 @@ const SECTOR_COPY: Record<Exclude<TcrVertical, "REAL_ESTATE" | "LEGAL">, SectorC
   TRANSPORTATION: ["transportation provider", "Plan a trip or arrange a pickup", "Ask about transportation", "Route information", "Booking requests", "Pickup coordination", "route announcements, booking confirmations, and pickup updates", "The route information you requested is available.", "Your pickup is scheduled for tomorrow."],
 };
 
+const CHOICE_LABELS: Partial<Record<TcrVertical, string>> = {
+  HEALTHCARE: "Healthcare (clinic or medical office)",
+  INSURANCE: "Insurance (other)",
+  FINANCIAL: "Financial services (other)",
+};
+
 for (const vertical of Object.keys(TELNYX_VERTICALS) as TcrVertical[]) {
   const label = TELNYX_VERTICALS[vertical];
   if (vertical === "REAL_ESTATE" || vertical === "LEGAL") {
@@ -413,6 +419,33 @@ export function registrationVertical(value: string): TcrVertical | "" {
 
 export function isIndustryId(value: unknown): value is IndustryId {
   return typeof value === "string" && BY_ID.has(value);
+}
+
+/**
+ * What the customer picks from. Specific trades first, because "Insurance" or
+ * "Healthcare" alone gives a health insurance agent the wrong website copy.
+ */
+export const INDUSTRY_CHOICES: { label: string; options: { id: IndustryId; label: string }[] }[] = [
+  {
+    label: "Most common",
+    options: INDUSTRIES.filter((i) => !i.restricted && i.id !== "other").map(({ id, label }) => ({ id, label })),
+  },
+  {
+    label: "Everything else",
+    options: [
+      ...(Object.keys(TELNYX_VERTICALS) as TcrVertical[])
+        // Covered by the specific choices above.
+        .filter((id) => id !== "REAL_ESTATE" && id !== "LEGAL")
+        .map((id) => ({ id, label: CHOICE_LABELS[id] || TELNYX_VERTICALS[id] })),
+      { id: "other" as const, label: "Something else" },
+    ],
+  },
+];
+
+/** The dropdown value for a saved industry, including ones no longer listed under that id. */
+export function industryChoice(id: string): string {
+  if (id === "REAL_ESTATE" || id === "LEGAL") return id.toLowerCase();
+  return INDUSTRY_CHOICES.some((group) => group.options.some((option) => option.id === id)) ? id : "";
 }
 
 /** "law firm" -> "a law firm", "independent agency" -> "an independent agency". */

@@ -239,6 +239,7 @@ export async function POST(req: NextRequest) {
         hasEmbeddedPhone: true,
         siteConfig,
         siteVerifiedVersion: 0,
+        setupDraft: null,
         awaiting: null,
         adminAlert: null,
         errors: [],

@@ -12,6 +12,7 @@ import TodayQueue from "../TodayQueue";
 import ReferralBanner from "../ReferralBanner";
 import { nowInTimezone } from "@/lib/availability";
 import { PLANS } from "@/lib/plans";
+import { detailsPending, fundsNeeded } from "@/lib/setup-flow";
 
 type Appointment = {
   id: string;
@@ -63,7 +64,7 @@ function relativeTime(value: string) {
   return `${Math.floor(hours / 24)}d`;
 }
 
-export default function OverviewWorkspace({ profile, onNavigate }: WorkspaceViewProps) {
+export default function OverviewWorkspace({ profile, onNavigate, onSetup }: WorkspaceViewProps) {
   const [outcomes,setOutcomes]=useState({booked:0,attended:0,no_show:0,won:0,revenue:0});
   const [hasCalled,setHasCalled]=useState(false);
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY);
@@ -150,7 +151,7 @@ export default function OverviewWorkspace({ profile, onNavigate }: WorkspaceView
       />
 
       <ReferralBanner code={profile.referral_code} />
-      <SetupChecklist profile={profile} onNavigate={onNavigate} hasLeads={snapshot.contacts>0} hasSent={snapshot.sent>0} hasCalled={hasCalled}/>
+      <SetupChecklist profile={profile} onNavigate={onNavigate} onSetup={onSetup} hasLeads={snapshot.contacts>0} hasSent={snapshot.sent>0} hasCalled={hasCalled}/>
       <TodayQueue profile={profile} onNavigate={onNavigate}/>
       <section className="v2-panel"><div className="v2-panel-head"><div><h2>Appointment &amp; sales outcomes · all time</h2><p>Record appointment outcomes and pipeline wins to keep these totals accurate. These are workspace totals, not attributed campaign conversions.</p></div></div><div className="v2-outcome-stats"><div><strong>{outcomes.booked}</strong><span>Bookings</span></div><div><strong>{outcomes.attended}</strong><span>Attended</span></div><div><strong>{outcomes.no_show}</strong><span>No-shows</span></div><div><strong>{outcomes.won}</strong><span>Won</span></div><div><strong>${Number(outcomes.revenue).toLocaleString()}</strong><span>Recorded sales value</span></div></div></section>
 
@@ -261,14 +262,26 @@ type SetupStep = { label: string; detail: string; done: boolean; go: () => void 
  * plans register first. Complete shows both, and calling works while the
  * texting registration is still in review.
  */
-function SetupChecklist({ profile, onNavigate,hasLeads,hasSent,hasCalled }: Pick<WorkspaceViewProps, "profile" | "onNavigate"> & {hasLeads:boolean;hasSent:boolean;hasCalled:boolean}) {
+function SetupChecklist({ profile, onNavigate,onSetup,hasLeads,hasSent,hasCalled }: Pick<WorkspaceViewProps, "profile" | "onNavigate" | "onSetup"> & {hasLeads:boolean;hasSent:boolean;hasCalled:boolean}) {
   const plan = planKeyOf(profile);
   const hasNumber = (profile.owned_numbers?.length || 0) > 0;
   const funded = Number(profile.wallet_balance || 0) > 0;
   const textingLive = profile.messaging_status === "ACTIVE";
+  const texting = PLANS[plan].capabilities.includes("texting");
+  // Sending is blocked without the IRS letter, so say so until it's here.
+  const [hasLetter, setHasLetter] = useState(true);
+  useEffect(() => {
+    if (!texting) return;
+    let live = true;
+    authFetch("/api/ein-certificate-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: profile.id, metadataOnly: true }) })
+      .then(async (response) => { const data = await response.json(); if (live && response.ok && data.success) setHasLetter(!!data.certificate); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [texting, profile.id]);
   const steps: SetupStep[] = [];
   if (PLANS[plan].capabilities.includes("texting")) {
-    steps.push({ label: "Register your business for texting", detail: "EIN and business details for carrier (10DLC) approval. Text2Sale covers registration.", done: textingLive, go: () => onNavigate("settings", "10dlc") });
+    steps.push({ label: "Register your business for texting", detail: "EIN and business details for carrier (10DLC) approval. Text2Sale covers registration.", done: textingLive, go: () => (onSetup && detailsPending(profile) ? onSetup() : onNavigate("settings", "10dlc")) });
+    if (!hasLetter) steps.push({ label: "Upload your EIN letter", detail: "Your IRS confirmation letter. You can't send texts until it's uploaded.", done: false, go: () => onNavigate("settings", "10dlc") });
   }
   steps.push({ label: "Get a phone number", detail: plan === "dialer" ? "A local number to call from. No texting registration needed." : "A local number for calls and texts.", done: hasNumber, go: () => onNavigate("settings", "numbers") });
   steps.push({ label: "Add funds to your wallet", detail: "Calls, texts and AI minutes are paid from your prepaid wallet.", done: funded, go: () => onNavigate("settings", "billing") });
@@ -284,7 +297,7 @@ function SetupChecklist({ profile, onNavigate,hasLeads,hasSent,hasCalled }: Pick
   if (steps.every((step) => step.done)) return null;
   return (
     <Panel className="v2-setup-checklist">
-      <div className="v2-panel-head"><div><h2>Set up {PLANS[plan].name}</h2><p>A few steps before your first {plan === "text" ? "campaign" : "call"}.</p></div></div>
+      <div className="v2-panel-head"><div><h2>Set up {PLANS[plan].name}</h2><p>A few steps before your first {plan === "text" ? "campaign" : "call"}.</p></div>{onSetup && (detailsPending(profile) || fundsNeeded(profile)) && <button className="v2-btn v2-btn-primary" onClick={onSetup}>Continue setup</button>}</div>
       <ol>
         {steps.map((step) => (
           <li key={step.label} className={step.done ? "is-done" : ""}>
