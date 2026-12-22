@@ -1,6 +1,8 @@
 export type VerifiedCheckout = {
   verified: boolean; trackable: boolean; eventId: string; value: number; currency: string;
   /** A free-trial signup: card on file, nothing charged yet. Never reported as a purchase. */
+  /** Paid with the 14-day money-back guarantee. */
+  guarantee?: boolean;
   trial?: boolean; trialEndsAt?: string;
 };
 type Pixel = (...args: unknown[]) => void;

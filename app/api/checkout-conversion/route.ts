@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     }
     // Never return customer details or send a checkout session secret to Meta.
     const eventId = createHash("sha256").update(`text2sale:purchase:${session.id}`).digest("hex");
-    return NextResponse.json({ verified: true, trackable: session.livemode,
+    return NextResponse.json({ verified: true, guarantee: session.metadata?.guarantee === "14d", trackable: session.livemode,
       eventId, value: session.amount_total / 100, currency: "USD" }, { headers });
   } catch {
     return NextResponse.json({ error: "Unable to verify payment" }, { status: 502, headers });

@@ -60,6 +60,7 @@ import { sendAdminAlertSMS } from "./admin-alert";
 import { sendCustomerEmail } from "./customer-email-send";
 import { messagingApprovedEmail } from "./customer-emails";
 import { notifyCommand } from "./command-notify";
+import { guaranteeEndsAt, trialEndLabel } from "./trial";
 
 /**
  * Auto-purchase kill switch for phone numbers.
@@ -84,6 +85,7 @@ export type Registration = Partial<A2PRegistration> & Record<string, unknown>;
 
 export type ProfileRow = {
   id: string;
+  plan?: { key?: unknown; guarantee?: boolean } | null;
   email: string | null;
   phone: string | null;
   first_name: string | null;
@@ -116,7 +118,11 @@ async function notifyCustomerApproved(db: Db, profile: ProfileRow) {
   if (!profile.email || !isEntitled(profile)) return;
   const reg = (profile.a2p_registration || {}) as Record<string, unknown>;
   if (reg.approvedEmailAt) return;
-  const ok = await sendCustomerEmail(profile.email, messagingApprovedEmail(profile.first_name || ""), `approved-${profile.id}`);
+  const ok = await sendCustomerEmail(profile.email, messagingApprovedEmail(profile.first_name || "", trialEndLabel(guaranteeEndsAt({
+    plan: profile.plan,
+    messaging_status: "ACTIVE",
+    messaging_status_at: new Date().toISOString(),
+  }))), `approved-${profile.id}`);
   if (ok) await db.from("profiles").update({ a2p_registration: { ...reg, approvedEmailAt: new Date().toISOString() } }).eq("id", profile.id);
 }
 

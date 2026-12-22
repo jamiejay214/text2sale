@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import MarketingHeader from "@/components/MarketingHeader";
 import Link from "next/link";
 import { COMPLETE_SAVINGS, PLAN_KEYS, PLANS, USAGE_RATES } from "@/lib/plans";
+import { GUARANTEE_DAYS, OFFER_ANSWER, OFFER_QUESTION, offerTerms, TRIAL_DAYS } from "@/lib/trial";
 import { VOLUME_SMS_UNLOCK_AMOUNT } from "@/lib/sms-pricing";
 
 // Every number on this page comes from lib/plans.ts (the same constants checkout
@@ -12,7 +13,7 @@ const rate = (n: number) => `$${n}`;
 
 export const metadata: Metadata = {
   title: "Text2Sale Pricing: Texting CRM & Dialer Plans",
-  description: `Text2Sale plans: Text ${money(PLANS.text.price)}/mo, Dialer ${money(PLANS.dialer.price)}/mo, Complete ${money(PLANS.complete.price)}/mo per user. Texts from ${rate(USAGE_RATES.smsPerSegment)} per segment, pay-as-you-go wallet, 7-day free trial.`,
+  description: `Text2Sale plans: Text ${money(PLANS.text.price)}/mo, Dialer ${money(PLANS.dialer.price)}/mo, Complete ${money(PLANS.complete.price)}/mo per user. Texts from ${rate(USAGE_RATES.smsPerSegment)} per segment, pay-as-you-go wallet. ${GUARANTEE_DAYS}-day money-back guarantee on texting plans.`,
   alternates: { canonical: "/pricing" },
   openGraph: {
     title: "Text2Sale Pricing",
@@ -43,8 +44,8 @@ const examples = [
 
 const faq = [
   {
-    question: "Is there a free trial?",
-    answer: "Yes, 7 days. You choose Text, Dialer, or Complete and add a card at signup; the first monthly payment is taken when the trial ends unless you cancel before then. During the trial you can set up your workspace and import contacts, and Dialer and Complete can buy a number and make calls (call minutes come from your prepaid wallet). Texting registration starts after your first payment, so texts can send once carriers approve it, about 4 business days later.",
+    question: OFFER_QUESTION,
+    answer: `${OFFER_ANSWER} A guarantee refund covers the subscription and unused wallet funds, not the website address, phone number or usage. During a Dialer trial you can buy a number and make calls, paid from your prepaid wallet.`,
   },
   {
     question: "What does the monthly plan include, and what costs extra?",
@@ -130,7 +131,7 @@ export default function PricingPage() {
             Pay for the tools you use, then only for what you send.
           </h1>
           <p className="mx-auto mt-6 max-w-3xl text-lg leading-8 text-zinc-300">
-            Pick texting, dialing, or both. Start with a 7-day free trial. Usage comes out of a prepaid wallet at the rates below, and nothing is unlimited.
+            Pick texting, dialing, or both. Texting plans have a {GUARANTEE_DAYS}-day money-back guarantee; Dialer starts with a {TRIAL_DAYS}-day free trial. Usage comes out of a prepaid wallet at the rates below, and nothing is unlimited.
           </p>
         </header>
 
@@ -156,6 +157,7 @@ export default function PricingPage() {
                   {money(plan.price)}
                   <span className="text-base font-bold text-zinc-400"> /user/month</span>
                 </p>
+                <p className="mt-3 text-sm leading-6 text-zinc-300">{offerTerms(key)}</p>
                 <ul className="mt-6 flex-1 space-y-2 text-sm leading-6 text-zinc-200">
                   {plan.includes.map((item) => (
                     <li key={item} className="flex gap-2"><span className="text-violet-300" aria-hidden>✓</span>{item}</li>
@@ -233,7 +235,7 @@ export default function PricingPage() {
             Import opted-in leads, run follow-up campaigns, call, and book appointments from one workspace.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/?signup=1&plan=complete#auth-form" className="rounded-full bg-violet-600 px-6 py-3 font-black text-white hover:bg-violet-500">Start free trial</Link>
+            <Link href="/?signup=1&plan=complete#auth-form" className="rounded-full bg-violet-600 px-6 py-3 font-black text-white hover:bg-violet-500">Get started</Link>
             <Link href="/sales-team-texting-crm" className="rounded-xl border border-zinc-600 px-6 py-3 font-black text-white hover:border-violet-300">For sales teams &amp; businesses</Link>
           </div>
         </section>

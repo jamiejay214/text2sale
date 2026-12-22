@@ -39,7 +39,7 @@ test('comped accounts are never treated as a trial; canceled or past-due trials 
   assert.equal(ent.canCall({ ...trial('dialer'), subscription_status: 'past_due' }), false);
 });
 
-test('checkout starts a 7-day trial with a card, once per customer', () => {
+test('checkout starts a 7-day trial with a card for Dialer, once per customer', () => {
   const s = src('app/api/create-subscription/route.ts');
   assert.match(s, /trial_period_days: TRIAL_DAYS/);
   assert.match(s, /payment_method_collection: "always"/);

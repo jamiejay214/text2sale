@@ -10,7 +10,7 @@
 // before production use.
 // ────────────────────────────────────────────────────────────────────────────
 
-export const LEGAL_EFFECTIVE_DATE = "April 18, 2026";
+export const LEGAL_EFFECTIVE_DATE = "December 22, 2026";
 export const LEGAL_COMPANY = "Text2Sale";
 export const LEGAL_WEBSITE = "www.text2sale.com";
 export const LEGAL_SUPPORT_EMAIL = "support@text2sale.com";
@@ -87,10 +87,12 @@ export const LEGAL_TERMS_SECTIONS: LegalSection[] = [
     ],
   },
   {
-    heading: "Billing, Fees, and No Refunds",
+    heading: "Billing, Fees, and Refunds",
     paragraphs: [
       `Access to the Service requires payment of subscription fees, per-message usage fees, and/or wallet prepayments as described at sign-up or within the Service. All fees are quoted and payable in U.S. dollars unless otherwise specified. You authorize ${LEGAL_COMPANY} and its payment processors to charge your designated payment method for all applicable fees.`,
-      `ALL FEES, SUBSCRIPTIONS, CREDITS, AND WALLET BALANCES ARE FINAL AND NON-REFUNDABLE, IN WHOLE OR IN PART, FOR ANY REASON, INCLUDING BUT NOT LIMITED TO DISSATISFACTION, DOWNTIME, DELIVERY FAILURES, ACCOUNT SUSPENSION FOR VIOLATION OF THESE TERMS, FAILURE TO ACHIEVE ANY DESIRED OUTCOME, OR TERMINATION OF YOUR ACCOUNT. THIS NO-REFUND POLICY APPLIES TO THE MAXIMUM EXTENT PERMITTED BY LAW.`,
+      `14-Day Money-Back Guarantee. If your first ${LEGAL_COMPANY} subscription is a plan that includes texting (Text or Complete) and you paid for it at sign-up on or after December 22, 2026, you may cancel and request a refund by emailing ${LEGAL_SUPPORT_EMAIL} from sign-up until fourteen (14) days after the date carriers approve your messaging registration and texting is turned on for your account. If carriers do not approve your registration, you may request this refund at any time while approval is outstanding. The refund covers subscription fees paid and any unused wallet funds you deposited. It does not cover website domain registration, phone number charges, messages, calls, AI usage, or other usage already incurred, and promotional or referral credits have no cash value and may be reversed. The guarantee is limited to one refund per business, including businesses sharing the same EIN, and does not apply to accounts suspended for violating these Terms.`,
+      `Free Trial. If your first ${LEGAL_COMPANY} subscription is the Dialer plan, it begins with a seven (7) day free trial. Your payment method is charged when the trial ends unless you cancel before then.`,
+      `EXCEPT AS STATED IN THE 14-DAY MONEY-BACK GUARANTEE ABOVE, ALL FEES, SUBSCRIPTIONS, CREDITS, AND WALLET BALANCES ARE FINAL AND NON-REFUNDABLE, IN WHOLE OR IN PART, FOR ANY REASON, INCLUDING BUT NOT LIMITED TO DISSATISFACTION, DOWNTIME, DELIVERY FAILURES, ACCOUNT SUSPENSION FOR VIOLATION OF THESE TERMS, FAILURE TO ACHIEVE ANY DESIRED OUTCOME, OR TERMINATION OF YOUR ACCOUNT. THIS NO-REFUND POLICY APPLIES TO THE MAXIMUM EXTENT PERMITTED BY LAW.`,
       `${LEGAL_COMPANY} reserves the right to modify pricing, introduce new fees, or change the pricing structure at any time upon posting notice within the Service or by email. Continued use of the Service after any such change constitutes your acceptance of the new pricing.`,
     ],
   },
@@ -119,7 +121,7 @@ export const LEGAL_TERMS_SECTIONS: LegalSection[] = [
     heading: "Suspension and Termination",
     paragraphs: [
       `${LEGAL_COMPANY} may suspend, limit, or terminate your access to the Service at any time, with or without notice, with or without cause, in its sole and absolute discretion, including in response to suspected violation of these Terms, carrier action, regulatory action, security concern, non-payment, or abuse of the Service.`,
-      `Upon termination, your right to access the Service ceases immediately. Sections of these Terms that by their nature should survive termination (including but not limited to Sole Responsibility, Indemnification, Disclaimers, Limitation of Liability, Governing Law, Dispute Resolution, and No Refunds) shall survive.`,
+      `Upon termination, your right to access the Service ceases immediately. Sections of these Terms that by their nature should survive termination (including but not limited to Sole Responsibility, Indemnification, Disclaimers, Limitation of Liability, Governing Law, Dispute Resolution, and Billing, Fees, and Refunds) shall survive.`,
     ],
   },
   {

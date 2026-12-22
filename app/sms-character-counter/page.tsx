@@ -107,7 +107,7 @@ export default function SmsCharacterCounterPage() {
             Import leads, map fields, add multi-step follow-up, manage replies, call prospects, and book appointments from one workspace.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/?signup=1#auth-form" className="rounded-full bg-violet-600 px-6 py-3 font-black text-white hover:bg-violet-500">Start free trial</Link>
+            <Link href="/?signup=1#auth-form" className="rounded-full bg-violet-600 px-6 py-3 font-black text-white hover:bg-violet-500">Get started</Link>
             <Link href="/bulk-sms-software" className="rounded-xl border border-zinc-600 px-6 py-3 font-black text-white hover:border-violet-300">Explore bulk SMS</Link>
           </div>
         </section>

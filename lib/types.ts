@@ -187,6 +187,8 @@ export type Plan = {
   pendingAt?: string | null;
   /** End of the free trial (ISO), while the subscription is trialing. */
   trialEndsAt?: string | null;
+  /** Bought with the 14-day money-back guarantee (lib/trial.ts). */
+  guarantee?: boolean;
   /** The trial is set to end without a charge. */
   trialCancels?: boolean;
   /** A paid plan set to end (ISO): the last day of access, when it is canceling. */

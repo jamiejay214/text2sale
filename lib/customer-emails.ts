@@ -71,7 +71,8 @@ export function accountCreatedEmail(name: string): Email {
 }
 
 /** 2 · Messaging registration approved — they can now text. */
-export function messagingApprovedEmail(name: string): Email {
+export function messagingApprovedEmail(name: string, guaranteeEnds?: string | null): Email {
+  const guarantee = guaranteeEnds ? `Your 14-day money-back guarantee starts today and runs through ${guaranteeEnds}.` : "";
   const who = name?.trim() || "there";
   const fn = firstName(name);
   const subject = fn ? `${fn}, you're approved — texting is now live 🎉` : "You're approved — texting is now live 🎉";
@@ -83,6 +84,7 @@ export function messagingApprovedEmail(name: string): Email {
     `2. Import your opted-in contacts.\n` +
     `3. Build a campaign and start the conversation.\n\n` +
     `Open your dashboard: ${APP}/dashboard\n\n` +
+    (guarantee ? `${guarantee}\n\n` : "") +
     `A reminder on staying in good standing: only text people who have opted in, and always honor STOP requests.`;
   const html = shell({
     heading: "You're approved — texting is live 🎉",
@@ -92,7 +94,8 @@ export function messagingApprovedEmail(name: string): Email {
       `<li>Make sure your wallet has funds so messages can send.</li>` +
       `<li>Import your opted-in contacts.</li>` +
       `<li>Build a campaign and start the conversation.</li>` +
-      `</ol>`,
+      `</ol>` +
+      (guarantee ? `<p>${guarantee}</p>` : ""),
     ctaText: "Send your first campaign",
     ctaHref: `${APP}/dashboard`,
     footerNote:

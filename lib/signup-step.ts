@@ -1,6 +1,6 @@
 // ── How far a Text2Sale account got ───────────────────────────────────────
 // A profile row exists as soon as someone signs up, but that is not the same
-// as being a customer: checkout (card + 7-day trial) comes after. The command
+// as being a customer: checkout (payment, or a card for the Dialer trial) comes after. The command
 // center shows this step on every account so a signup is never mistaken for
 // someone who finished.
 //
@@ -56,6 +56,6 @@ export function signupStep(p: StepProfile): SignupStep {
   }
   // inactive: never finished checkout, or a former customer
   if (everPaid(p.usage_history)) return { n: 4, key: "cancelled", label: "Cancelled · was a paying subscriber", tone: "bad", finished: false };
-  if (p.stripe_customer_id) return { n: 2, key: "checkout", label: "Opened checkout · no card entered, trial not started", tone: "warn", finished: false };
+  if (p.stripe_customer_id) return { n: 2, key: "checkout", label: "Opened checkout · no card entered", tone: "warn", finished: false };
   return { n: 1, key: "account", label: "Account created · never opened checkout", tone: "todo", finished: false };
 }

@@ -11,6 +11,7 @@ import ApprovedHome from "@/components/ApprovedHome";
 import { captureProspect, FOLLOWUP_NOTICE } from "@/lib/prospect-capture";
 import { LEGAL_TERMS_SECTIONS, LEGAL_PRIVACY_SECTIONS, LEGAL_EFFECTIVE_DATE } from "@/lib/legal-text";
 import { isPlanKey, PLAN_KEYS, PLANS, USAGE_RATES, type PlanKey } from "@/lib/plans";
+import { offerFor, offerTerms } from "@/lib/trial";
 
 export default function HomeClient({
   faqSection,
@@ -190,8 +191,8 @@ export default function HomeClient({
 
     // A database-triggered welcome email is queued for this new account.
 
-    // New accounts go straight to checkout, which collects a card and starts
-    // the 7-day free trial (app/api/create-subscription).
+    // New accounts go straight to checkout, which takes payment or starts the
+    // Dialer free trial (app/api/create-subscription).
     // If Supabase requires email confirmation first, verification is the only
     // step allowed before payment.
     if (result.requiresEmailConfirmation) {
@@ -320,7 +321,7 @@ export default function HomeClient({
                           {PLAN_KEYS.map((key) => <option key={key} value={key}>{PLANS[key].name} · ${PLANS[key].price}/month</option>)}
                         </select>
                       </label>
-                      <p className="mt-1 text-xs text-zinc-400">{PLANS[selectedPlan].tagline}. Includes a 7-day free trial: add a card at checkout, and ${PLANS[selectedPlan].price}/month is charged when the trial ends unless you cancel first.{selectedPlan === "dialer" ? " Dialer-only accounts don't need texting (10DLC) registration." : ""}</p>
+                      <p className="mt-1 text-xs text-zinc-400">{PLANS[selectedPlan].tagline}. {offerTerms(selectedPlan)}{selectedPlan === "dialer" ? " Dialer-only accounts don't need texting (10DLC) registration." : ""}</p>
                     </div>
 
                     <p className="text-sm text-amber-200">Step {signupStep} of 2 · {signupStep === 1 ? "Your contact details" : "Secure your account"}</p>
@@ -424,7 +425,7 @@ export default function HomeClient({
                       disabled={loading}
                       className="group relative w-full overflow-hidden rounded-2xl bg-gradient-to-r from-violet-500 via-amber-400 to-violet-400 px-5 py-4 font-bold text-violet-950 shadow-xl shadow-violet-500/20 transition hover:brightness-110 disabled:opacity-60"
                     >
-                      {loading ? "Creating account..." : "Create account → Start free trial"}
+                      {loading ? "Creating account..." : offerFor(selectedPlan) === "trial" ? "Create account → Start free trial" : "Create account → Checkout"}
                     </button>
                     <div className="text-center text-[11px] text-zinc-500">
                       By creating an account you agree to all terms above. Cancel anytime.
