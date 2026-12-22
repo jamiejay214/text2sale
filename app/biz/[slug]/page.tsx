@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { loadSite } from "@/lib/biz-site";
+import { withArticle } from "@/lib/industries";
 import { cleanBizMetadata } from "@/lib/biz-metadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -51,7 +52,7 @@ export default async function BizHomePage({ params }: { params: Promise<{ slug: 
           <div className="biz-section-heading">
             <small>How we can help</small>
             <h2>Solutions built around you.</h2>
-            <p>{name} is a {industry.businessNoun}{where ? ` based in ${where}` : ""}. Explore the services our team provides.</p>
+            <p>{name} is {withArticle(industry.businessNoun)}{where ? ` based in ${where}` : ""}. Explore the services our team provides.</p>
           </div>
           <div className="biz-services">
             {config.services.map((service, index) => <article className="biz-service" key={`${service.title}-${index}`}><span>{index + 1}</span><h3>{service.title}</h3><p>{service.description}</p></article>)}

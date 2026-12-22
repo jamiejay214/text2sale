@@ -81,7 +81,9 @@
 .biz-footer nav a { color:#4f6057; font-size:.78rem; font-weight:700; text-decoration:none; }
 .biz-footer-compliance { margin-top:30px; border-top:1px solid #dde4df; padding-top:20px; color:#6d7972; font-size:.72rem; line-height:1.65; }
 .biz-footer-copy { margin-top:10px; color:#909992; font-size:.7rem; }
-.biz-legal a { color:var(--biz-primary)!important; }
+/* Text links only. Buttons and the contact list set their own colors, and
+   this would hide their text against a background of the same color. */
+.biz-legal :not(.biz-contact-list) > a:not(.biz-button) { color:var(--biz-primary)!important; }
 .biz-legal input:focus { border-color:var(--biz-primary)!important; box-shadow:0 0 0 1px var(--biz-primary)!important; }
 .biz-legal button[type=submit] { background:var(--biz-primary)!important; color:var(--biz-primary-ink)!important; }
 @media(max-width:850px){.biz-header-inner{align-items:flex-start}.biz-header nav{gap:12px;justify-content:flex-end;flex-wrap:wrap}.biz-header nav a:nth-child(-n+2){display:none}.biz-hero-inner{min-height:auto;grid-template-columns:1fr;gap:35px;padding:68px 24px}.biz-hero h1{font-size:clamp(2.8rem,12vw,4.8rem)}.biz-hero-card{max-width:560px}.biz-services{grid-template-columns:repeat(2,1fr)}.biz-sms-grid{grid-template-columns:1fr;gap:35px}.biz-footer-grid{grid-template-columns:1fr}.biz-footer nav{justify-content:flex-start}}
