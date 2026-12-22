@@ -12,6 +12,7 @@ import { canCall, canText, isTrialing, planKeyOf } from "@/lib/entitlements";
 import { PLANS } from "@/lib/plans";
 import { trialEndLabel } from "@/lib/trial";
 import PlanPicker from "./PlanPicker";
+import { setupUnfinished } from "@/lib/setup-flow";
 import { supabase } from "@/lib/supabase";
 import { fetchProfile } from "@/lib/supabase-data";
 import type { Profile } from "@/lib/types";
@@ -19,6 +20,9 @@ import { Search, X } from "lucide-react";
 
 const OverviewWorkspace = dynamic(() => import("./views/OverviewWorkspace"), {
   loading: () => <WorkspaceLoading label="Preparing your overview" />,
+});
+const SetupWizard = dynamic(() => import("./SetupWizard"), {
+  loading: () => <WorkspaceLoading label="Opening your setup" />,
 });
 const ConversationsWorkspace = dynamic(
   () => import("./views/ConversationsWorkspace"),
@@ -54,7 +58,12 @@ export type WorkspaceViewProps = {
   profile: Profile;
   onProfile: (profile: Profile) => void;
   onNavigate: (tab: WorkspaceTab, subtab?: string) => void;
+  /** Open the guided setup. */
+  onSetup?: () => void;
 };
+
+// "Finish later" holds until the browser tab closes or they sign out.
+const setupLaterKey = (id: string) => `t2s_setup_later_${id}`;
 
 function WorkspaceLoading({ label }: { label: string }) {
   return (
@@ -78,6 +87,7 @@ export default function WorkspaceApp() {
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setSearchOpen(v=>!v);}if(e.key==="Escape")setSearchOpen(false);};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[]);
   const [viewerEmail, setViewerEmail] = useState("");
   const [impersonated, setImpersonated] = useState(false);
+  const [setup, setSetup] = useState<{ open: boolean; paid: boolean }>({ open: false, paid: false });
   const profileId = profile?.id;
 
   const requestedTab = searchParams.get("tab") as WorkspaceTab | null;
@@ -133,6 +143,15 @@ export default function WorkspaceApp() {
       if (account.paused) throw new Error("This account is paused. Contact support.");
       setProfile(account);
       setImpersonated(viewingAnotherAccount);
+      if (!viewingAnotherAccount) {
+        // ?setup=1 comes from the thank-you page and from paying for funds.
+        const params = new URLSearchParams(window.location.search);
+        const asked = params.get("setup") === "1";
+        const later = window.sessionStorage.getItem(setupLaterKey(account.id)) === "1";
+        if (asked || (!params.get("tab") && !later && setupUnfinished(account))) {
+          setSetup({ open: true, paid: params.get("payment") === "success" });
+        }
+      }
 
       const { data: unreadRows } = await supabase
         .from("conversations")
@@ -260,14 +279,22 @@ export default function WorkspaceApp() {
     });
   };
 
+  const closeSetup = useCallback(() => {
+    if (profileId) window.sessionStorage.setItem(setupLaterKey(profileId), "1");
+    setSetup({ open: false, paid: false });
+    // Drop ?setup=1 so a reload doesn't bring it back.
+    router.replace("/dashboard", { scroll: false });
+  }, [profileId, router]);
+
   const logout = async () => {
+    if (profileId) window.sessionStorage.removeItem(setupLaterKey(profileId));
     await logoutUser();
     router.replace("/login");
   };
 
   const view = useMemo(() => {
     if (!profile) return null;
-    const shared: WorkspaceViewProps = { profile, onProfile: setProfile, onNavigate: navigate };
+    const shared: WorkspaceViewProps = { profile, onProfile: setProfile, onNavigate: navigate, onSetup: impersonated ? undefined : () => setSetup({ open: true, paid: false }) };
     const textingTab =
       activeTab === "conversations" || activeTab === "campaigns" || activeTab === "templates" ||
       (activeTab === "settings" && (settingsTab === "ai" || settingsTab === "10dlc"));
@@ -303,7 +330,7 @@ export default function WorkspaceApp() {
       default:
         return <OperationsWorkspace {...shared} tab={activeTab} settingsTab={settingsTab} />;
     }
-  }, [activeTab, aiAccess, aiCallingEnabled, callingEnabled, navigate, profile, settingsTab, textingEnabled]);
+  }, [activeTab, aiAccess, aiCallingEnabled, callingEnabled, impersonated, navigate, profile, settingsTab, textingEnabled]);
 
   if (loading) {
     return (
@@ -335,6 +362,16 @@ export default function WorkspaceApp() {
           <PlanPicker profile={profile} onProfile={setProfile} />
           <button onClick={logout}>Sign out</button>
         </div>
+      </main>
+    );
+  }
+
+  if (setup.open && !impersonated) {
+    return (
+      <main className={`crm-theme workspace-v2 emerald-workspace t2s-${theme}`}>
+        <section className="v2-setup-page">
+          <SetupWizard profile={profile} onProfile={setProfile} onNavigate={navigate} onClose={closeSetup} paid={setup.paid} />
+        </section>
       </main>
     );
   }

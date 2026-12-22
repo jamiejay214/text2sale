@@ -27,7 +27,8 @@ import SupportChat from "@/components/SupportChat";
 import ManagerTeam from "./ManagerTeam";
 import ActivationStatus from "@/components/ActivationStatus";
 import EINCertificateUpload from "@/components/EINCertificateUpload";
-import BusinessDetailsForm, { EMPTY_BUSINESS_FORM, businessFormProblem, type BusinessFormValues } from "@/components/BusinessDetailsForm";
+import { BusinessDetailsForm, businessFormProblem, type BusinessFormValues } from "@/components/BusinessDetailsForm";
+import { initialBusinessForm } from "@/lib/setup-flow";
 import { authFetch } from "@/lib/auth-fetch";
 import PlanPicker from "../../PlanPicker";
 import { canCall, planKeyOf } from "@/lib/entitlements";
@@ -185,13 +186,7 @@ function Registration({ profile, onProfile, onNavigate }: Props) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState<BusinessFormValues>(() => ({
-    ...EMPTY_BUSINESS_FORM,
-    businessName: registration?.businessName || "", businessType: registration?.businessType || "llc", ein: registration?.ein || "",
-    businessAddress: registration?.businessAddress || "", businessCity: registration?.businessCity || "", businessState: registration?.businessState || "", businessZip: registration?.businessZip || "",
-    contactPhone: registration?.contactPhone || profile.phone || "", contactEmail: registration?.contactEmail || profile.email || "", industry: registration?.industry || profile.industry || "",
-    businessDescription: profile.business_description || "", areaCode: registration?.desiredAreaCode || "", existingDomain: (() => { const purchase = (registration as { domainPurchase?: { domain?: string; state?: string } } | null)?.domainPurchase; return profile.custom_domain && purchase?.domain === profile.custom_domain && purchase?.state === "bought" ? profile.custom_domain : ""; })(),
-  }));
+  const [form, setForm] = useState<BusinessFormValues>(() => initialBusinessForm(profile));
   const submit = async () => {
     const problem = businessFormProblem(form); if (problem) { setNotice(problem); return; }
     setBusy(true); const response = await authFetch("/api/register-10dlc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: profile.id, action: "register_brand", ...form }) }); const data = await response.json(); setBusy(false);

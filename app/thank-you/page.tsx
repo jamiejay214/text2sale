@@ -109,51 +109,18 @@ export default function ThankYouPage() {
             : "We could not verify a completed payment from this link. Open your dashboard to check your subscription before trying another payment."}
         </p>
 
-        {/* next steps */}
-        <div className="mt-12 grid w-full gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 backdrop-blur">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-300/15 text-xl">
-              1️⃣
-            </div>
-            <h3 className="mt-4 font-semibold">Register your business (10DLC)</h3>
-            <p className="mt-1 text-sm text-zinc-400">
-              Carriers require 10DLC approval before you can purchase a number. Takes 1–3 business days.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 backdrop-blur">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-300/15 text-xl">
-              2️⃣
-            </div>
-            <h3 className="mt-4 font-semibold">Buy a phone number</h3>
-            <p className="mt-1 text-sm text-zinc-400">
-              Once your 10DLC is approved, pick a local number and start messaging.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 backdrop-blur">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-300/15 text-xl">
-              3️⃣
-            </div>
-            <h3 className="mt-4 font-semibold">Launch a campaign</h3>
-            <p className="mt-1 text-sm text-zinc-400">
-              Import contacts, craft a message, hit send. It&apos;s that simple.
-            </p>
-          </div>
-        </div>
-
-        {/* CTA */}
-        <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+        {/* One way forward: the guided setup covers everything else. */}
+        <div className="mt-12 flex flex-col items-center gap-3">
           <Link
-            href="/dashboard?tab=settings&subtab=10dlc"
-            className="rounded-2xl bg-gradient-to-r from-violet-500 to-amber-400 px-8 py-4 text-sm font-semibold text-violet-950 shadow-lg shadow-violet-500/20 transition hover:brightness-110"
+            href="/dashboard?setup=1"
+            className="rounded-2xl px-8 py-4 text-base font-semibold transition hover:brightness-110"
+            style={{ background: "#613ca9", color: "#fff" }}
           >
-            Start 10DLC Registration →
+            Set up my account →
           </Link>
-          <Link
-            href="/dashboard"
-            className="rounded-2xl border border-zinc-700 px-8 py-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white"
-          >
-            View Dashboard
-          </Link>
+          <p className="text-center text-sm text-zinc-400">
+            We&apos;ll take you through it one step at a time. Have your IRS EIN letter handy if you plan to text.
+          </p>
         </div>
 
         <p className="mt-8 text-center text-xs text-zinc-600">

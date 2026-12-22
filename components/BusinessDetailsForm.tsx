@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { TELNYX_VERTICALS, registrationVertical } from "@/lib/industries";
+import { INDUSTRY_CHOICES, industryChoice } from "@/lib/industries";
+import { EMPTY_BUSINESS_FORM, businessFormProblem, type BusinessFormValues } from "@/lib/setup-flow";
 import { formatPhoneNumber } from "@/lib/auth";
 
 // ── Business details ───────────────────────────────────────────────────────
 //
-// The one form a customer fills in to get texting activated. It is used by
-// the onboarding wizard and by Settings → 10DLC, which used to carry two
-// separate copies that had drifted apart (the Settings copy's submit button
-// was permanently disabled for anyone without a website).
+// The fields a customer fills in to get texting activated. The guided setup
+// (components/workspace/SetupWizard.tsx) shows them one group at a time and
+// Settings → Messaging setup shows them all, from the same components.
 //
 // Everything after this form is automatic: the website is built, the
 // business is registered, the campaign is filed and a number is attached. For
@@ -17,41 +17,7 @@ import { formatPhoneNumber } from "@/lib/auth";
 // form offers real, available domains with their price instead of telling
 // the customer to go and buy one elsewhere and edit DNS records.
 
-export type BusinessFormValues = {
-  businessName: string;
-  businessType: "llc" | "corporation" | "partnership" | "non_profit" | "sole_proprietor";
-  ein: string;
-  businessAddress: string;
-  businessCity: string;
-  businessState: string;
-  businessZip: string;
-  contactPhone: string;
-  contactEmail: string;
-  industry: string;
-  businessDescription: string;
-  /** A domain we register for them (charged from their balance). */
-  domainRequest: { domain: string; price: number } | null;
-  /** A domain Text2Sale already registered for them, kept on re-submit. */
-  existingDomain: string;
-  areaCode: string;
-};
-
-export const EMPTY_BUSINESS_FORM: BusinessFormValues = {
-  businessName: "",
-  businessType: "llc",
-  ein: "",
-  businessAddress: "",
-  businessCity: "",
-  businessState: "",
-  businessZip: "",
-  contactPhone: "",
-  contactEmail: "",
-  industry: "",
-  businessDescription: "",
-  domainRequest: null,
-  existingDomain: "",
-  areaCode: "",
-};
+export { EMPTY_BUSINESS_FORM, businessFormProblem, type BusinessFormValues };
 
 export function formatEin(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 9);
@@ -61,28 +27,13 @@ export function formatEin(value: string): string {
 
 const digitsOnly = (v: string) => v.replace(/\D/g, "");
 
-/** Why the form can't be submitted yet, or null when it can. */
-export function businessFormProblem(v: BusinessFormValues): string | null {
-  if (v.businessName.trim().length < 2) return "Enter your legal business name.";
-  if (digitsOnly(v.ein).length !== 9) return "Your EIN must be 9 digits.";
-  if (v.businessAddress.trim().length < 3) return "Enter your street address.";
-  if (v.businessCity.trim().length < 2) return "Enter your city.";
-  if (!/^[A-Za-z]{2}$/.test(v.businessState.trim())) return "Enter your 2-letter state.";
-  if (!/^\d{5}(-\d{4})?$/.test(v.businessZip.trim())) return "Enter a 5-digit ZIP code.";
-  if (digitsOnly(v.contactPhone).replace(/^1(?=\d{10}$)/, "").length !== 10) return "Enter a 10-digit business phone number.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.contactEmail.trim())) return "Enter a valid business email.";
-  if (!registrationVertical(v.industry)) return "Choose your industry.";
-  if (!v.domainRequest && !v.existingDomain) return "Choose an address for your website.";
-  return null;
-}
-
 type Suggestion = { domain: string; price: number; renewalPrice?: number | null };
 
 const INPUT =
   "w-full rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm outline-none focus:border-violet-500";
 const LABEL = "mb-1 block text-xs font-medium text-zinc-400";
 
-function DomainPicker({
+export function DomainPicker({
   values,
   onChange,
   authFetch,
@@ -123,8 +74,11 @@ function DomainPicker({
       setRegistrarAvailable(data.registrarAvailable !== false);
       setRegistrarProblem(data.registrarAvailable === false ? data.registrarProblem || "Automatic domain registration is temporarily unavailable." : "");
       // Keep a previous choice only if it is still on offer.
-      if (values.domainRequest && !(data.suggestions || []).some((s: Suggestion) => s.domain === values.domainRequest!.domain)) {
-        onChange({ domainRequest: null });
+      // A saved choice may be days old, so it also takes today's price.
+      if (values.domainRequest) {
+        const offer = (data.suggestions || []).find((s: Suggestion) => s.domain === values.domainRequest!.domain);
+        if (!offer) onChange({ domainRequest: null });
+        else if (offer.price !== values.domainRequest.price) onChange({ domainRequest: { domain: offer.domain, price: offer.price } });
       }
     } catch {
       setError("Couldn't look up addresses right now.");
@@ -152,7 +106,7 @@ function DomainPicker({
       {values.existingDomain ? (
         <p className="rounded-xl border border-zinc-700 px-4 py-2.5 text-sm text-zinc-300">
           Your website address: <span className="font-medium text-white">{values.existingDomain}</span>
-          <span className="mt-0.5 block text-[11px] text-zinc-500">Already registered for you by Text2Sale. We&apos;ll keep using it.</span>
+          <span className="mt-0.5 block text-xs text-zinc-400">Already registered for you by Text2Sale. We&apos;ll keep using it.</span>
         </p>
       ) : (
         <>
@@ -162,7 +116,7 @@ function DomainPicker({
               {loading ? "Searching…" : "Search again"}
             </button>
           </div>
-          {name.length < 3 && <p className="text-xs text-zinc-500">Enter your business name above and we&apos;ll find available addresses.</p>}
+          {name.length < 3 && <p className="text-xs text-zinc-500">Enter your business name first and we&apos;ll find available addresses.</p>}
           {error && <p className="text-xs text-red-400">{error}</p>}
           <div className="space-y-1.5">
             {suggestions.map((s) => {
@@ -173,10 +127,10 @@ function DomainPicker({
                   type="button"
                   onClick={() => onChange({ domainRequest: { domain: s.domain, price: s.price } })}
                   className={`flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-left text-sm transition ${
-                    selected ? "border-violet-500 bg-violet-500/10 text-white" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
+                    selected ? "border-violet-500 bg-violet-500/10" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
                   }`}
                 >
-                  <span className="font-medium">{s.domain}</span>
+                  <span className={selected ? "font-semibold" : "font-medium"} style={{ color: "var(--v2-ink)" }}>{selected ? "✓ " : ""}{s.domain}</span>
                   <span className="text-xs text-zinc-400">${s.price.toFixed(2)} first year{s.renewalPrice ? ` · then $${s.renewalPrice.toFixed(2)}/yr` : ""}</span>
                 </button>
               );
@@ -186,7 +140,7 @@ function DomainPicker({
             )}
           </div>
           {values.domainRequest && (
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-xs text-zinc-400">
               ${values.domainRequest.price.toFixed(2)} is charged from your balance when we register {values.domainRequest.domain}. If your balance is short, we&apos;ll
               ask you to add funds and finish by ourselves. It renews each year from your balance about 45 days before it expires
               {(() => { const renewal = suggestions.find((s) => s.domain === values.domainRequest?.domain)?.renewalPrice; return renewal ? ` ($${renewal.toFixed(2)}/yr)` : ""; })()}; we&apos;ll email you if your balance is short.
@@ -205,29 +159,40 @@ function DomainPicker({
   );
 }
 
-export default function BusinessDetailsForm({
-  values,
-  onChange,
-  authFetch,
-}: {
-  values: BusinessFormValues;
-  onChange: (patch: Partial<BusinessFormValues>) => void;
-  authFetch: (url: string, init?: RequestInit) => Promise<Response>;
-}) {
-  const einBad = values.ein !== "" && digitsOnly(values.ein).length !== 9;
-  const phoneBad = values.contactPhone !== "" && digitsOnly(values.contactPhone).replace(/^1(?=\d{10}$)/, "").length !== 10;
+export function IndustryField({ values, onChange }: { values: BusinessFormValues; onChange: (patch: Partial<BusinessFormValues>) => void }) {
+  return (
+    <div>
+      <label className={LABEL} htmlFor="setup-industry">Industry *</label>
+      <select id="setup-industry" className={INPUT} value={industryChoice(values.industry)} onChange={(e) => onChange({ industry: e.target.value })}>
+        <option value="">Select your industry…</option>
+        {INDUSTRY_CHOICES.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <p className="mt-1 text-xs text-zinc-400">If you sell health insurance, choose Health Insurance, not Healthcare. Healthcare is for clinics and medical offices.</p>
+    </div>
+  );
+}
 
+/** Legal name, type and EIN. */
+export default function BusinessFields({ values, onChange }: { values: BusinessFormValues; onChange: (patch: Partial<BusinessFormValues>) => void }) {
+  const einBad = values.ein !== "" && digitsOnly(values.ein).length !== 9;
   return (
     <div className="space-y-3">
       <div>
         <label className={LABEL}>Legal Business Name *</label>
         <input className={INPUT} placeholder="e.g. Johnson Health Insurance LLC" value={values.businessName} onChange={(e) => onChange({ businessName: e.target.value })} />
+        <p className="mt-1 text-xs text-zinc-400">Exactly as it appears on your IRS EIN letter. If the letter is in your own name, enter your full name and choose sole proprietor.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={LABEL}>Business Type *</label>
           <select className={INPUT} value={values.businessType} onChange={(e) => onChange({ businessType: e.target.value as BusinessFormValues["businessType"] })}>
+            <option value="">Select…</option>
+            <option value="sole_proprietor">Sole proprietor (just me)</option>
             <option value="llc">LLC</option>
             <option value="corporation">Corporation</option>
             <option value="partnership">Partnership</option>
@@ -244,7 +209,7 @@ export default function BusinessDetailsForm({
             onChange={(e) => onChange({ ein: formatEin(e.target.value) })}
           />
           {einBad && <p className="mt-1 text-[10px] text-red-400">EIN must be 9 digits (XX-XXXXXXX).</p>}
-          <p className="mt-1 text-[10px] text-zinc-600">No EIN yet? It&apos;s free from the IRS and takes about 10 minutes. See how to get one below.</p>
+          <p className="mt-1 text-xs text-zinc-400">No EIN yet? It&apos;s free from the IRS and takes about 10 minutes. See how to get one below.</p>
         </div>
       </div>
 
@@ -259,22 +224,19 @@ export default function BusinessDetailsForm({
         </ol>
         <p className="mt-2">The IRS online application is open weekdays only (7am to 10pm ET). <a href="/blog/how-to-apply-for-an-ein" target="_blank" rel="noopener" className="font-semibold text-violet-700 underline">Full step-by-step guide</a></p>
       </details>
+    </div>
+  );
+}
 
-      <div>
-        <label className={LABEL}>Industry *</label>
-        <select className={INPUT} value={registrationVertical(values.industry)} onChange={(e) => onChange({ industry: e.target.value })}>
-          <option value="">Select your industry…</option>
-          {Object.entries(TELNYX_VERTICALS).map(([code, label]) => (
-            <option key={code} value={code}>{label}</option>
-          ))}
-        </select>
-        <p className="mt-1 text-[10px] text-zinc-600">Used to word your registration and your website to match what you do.</p>
-      </div>
-
+/** Address, phone, email and the optional details. */
+export function ContactFields({ values, onChange }: { values: BusinessFormValues; onChange: (patch: Partial<BusinessFormValues>) => void }) {
+  const phoneBad = values.contactPhone !== "" && digitsOnly(values.contactPhone).replace(/^1(?=\d{10}$)/, "").length !== 10;
+  return (
+    <div className="space-y-3">
       <div>
         <label className={LABEL}>Business Address *</label>
         <input className={INPUT} placeholder="123 Main St, Suite 100" value={values.businessAddress} onChange={(e) => onChange({ businessAddress: e.target.value })} />
-        <p className="mt-1 text-[10px] text-zinc-600">Must match your IRS records exactly, or carriers reject the registration.</p>
+        <p className="mt-1 text-xs text-zinc-400">Must match your IRS records exactly, or carriers reject the registration.</p>
       </div>
 
       <div className="grid grid-cols-6 gap-2">
@@ -321,12 +283,7 @@ export default function BusinessDetailsForm({
           value={values.businessDescription}
           onChange={(e) => onChange({ businessDescription: e.target.value })}
         />
-        <p className="mt-1 text-[10px] text-zinc-600">Shown at the top of your website. Leave blank and we&apos;ll write a standard one.</p>
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-400">Your website *</label>
-        <DomainPicker values={values} onChange={onChange} authFetch={authFetch} />
+        <p className="mt-1 text-xs text-zinc-400">Shown at the top of your website. Leave blank and we&apos;ll write a standard one.</p>
       </div>
 
       <div>
@@ -339,6 +296,29 @@ export default function BusinessDetailsForm({
           value={values.areaCode}
           onChange={(e) => onChange({ areaCode: e.target.value.replace(/\D/g, "").slice(0, 3) })}
         />
+      </div>
+    </div>
+  );
+}
+
+/** The whole form on one page, for Settings. */
+export function BusinessDetailsForm({
+  values,
+  onChange,
+  authFetch,
+}: {
+  values: BusinessFormValues;
+  onChange: (patch: Partial<BusinessFormValues>) => void;
+  authFetch: (url: string, init?: RequestInit) => Promise<Response>;
+}) {
+  return (
+    <div className="space-y-3">
+      <IndustryField values={values} onChange={onChange} />
+      <BusinessFields values={values} onChange={onChange} />
+      <ContactFields values={values} onChange={onChange} />
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-zinc-400">Your website *</label>
+        <DomainPicker values={values} onChange={onChange} authFetch={authFetch} />
       </div>
     </div>
   );
