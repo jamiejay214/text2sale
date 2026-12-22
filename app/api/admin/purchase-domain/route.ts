@@ -75,6 +75,7 @@ export async function POST(req: NextRequest) {
         if (status.premium || quotedPrice > PRICE_CEILING_USD) return NextResponse.json({ success: false, error: `${domain} exceeds the $${PRICE_CEILING_USD} purchase ceiling.`, suggestions, price: quotedPrice });
       }
     }
+    if (body.dryRun && resuming) return NextResponse.json({ success: true, dryRun: true, ordered: true, state: marker!.state, domain, price: quotedPrice });
     if (body.dryRun) return NextResponse.json({ success: true, dryRun: true, domain, price: quotedPrice, suggestions });
 
     const saveMarker = async (next: Marker) => {
