@@ -60,6 +60,8 @@ type AccountRecord = {
   totalDeposited?: number;
   contactCount?: number;
   customDomain?: string | null;
+  /** A domain already ordered for this account whose setup hasn't finished. */
+  orderedDomain?: string | null;
   businessSlug?: string | null;
   // Activation pipeline: the raw row feeds lib/activation-pipeline, which is
   // what the Activation tab and the per-user panel render.
@@ -159,6 +161,10 @@ function profileToAccount(p: Profile): AccountRecord {
     stripeSubscriptionId: p.stripe_subscription_id,
     totalDeposited: p.total_deposited || 0,
     customDomain: (p as unknown as { custom_domain?: string | null }).custom_domain ?? null,
+    orderedDomain: (() => {
+      const order = (p.a2p_registration as unknown as { domainPurchase?: { domain?: string; state?: string } } | null)?.domainPurchase;
+      return order?.domain && ["charged", "ordered", "bought"].includes(String(order.state)) ? order.domain : null;
+    })(),
     businessSlug: (p as unknown as { business_slug?: string | null }).business_slug ?? null,
   };
 }
@@ -942,7 +948,8 @@ function AdminConsole() {
       window.setTimeout(() => setMessage(""), 2500);
       return;
     }
-    if (mode === "buy") {
+    // An order that is already placed is only checked, never bought again.
+    if (mode === "buy" && !acct.orderedDomain) {
       const ok = window.confirm(
         `Buy a custom domain for ${acct.firstName} ${acct.lastName}?\n\n` +
           `We'll pick the first affordable available domain from their ` +
@@ -951,30 +958,47 @@ function AdminConsole() {
       );
       if (!ok) return;
     }
-    setMessage(mode === "buy" ? "Purchasing domain…" : "Checking availability…");
+    setMessage(mode === "preview" ? "Checking availability…" : acct.orderedDomain ? `Checking the order for ${acct.orderedDomain}…` : "Purchasing domain…");
 
     const { data: sessionData } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
     if (!accessToken) { setMessage("❌ Session expired. Re-login."); return; }
 
     try {
-      const res = await fetch("/api/admin/purchase-domain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ userId: id, dryRun: mode === "preview" }),
-      });
-      const result = await res.json();
+      const request = async () => {
+        const res = await fetch("/api/admin/purchase-domain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({ userId: id, dryRun: mode === "preview" }),
+        });
+        return res.json();
+      };
+      let result = await request();
+      // The registrar takes a minute or so. Asking again checks the same
+      // order and connects the site once it clears.
+      for (let tries = 0; mode === "buy" && result.success && result.pending && tries < 9; tries++) {
+        setMessage(`${result.domain} is ordered. Waiting for the registrar…`);
+        await new Promise((resolve) => window.setTimeout(resolve, 10_000));
+        result = await request();
+      }
       if (!result.success) {
         setMessage(`❌ ${result.error || "Domain purchase failed"}`);
         window.setTimeout(() => setMessage(""), 5000);
         return;
       }
       if (mode === "preview") {
-        setMessage(`💡 Available: ${result.domain} — $${result.price}/yr. Click Buy to purchase.`);
+        setMessage(result.ordered
+          ? `${result.domain} is already ordered. Click Finish Setup to connect it.`
+          : `💡 Available: ${result.domain} — $${result.price}/yr. Click Buy to purchase.`);
         window.setTimeout(() => setMessage(""), 6000);
         return;
       }
       await refreshAccount(id);
+      if (result.pending) {
+        setMessage(`${result.domain} is ordered but still processing. Click Finish Setup in a few minutes; it won't be bought twice.`);
+        window.setTimeout(() => setMessage(""), 8000);
+        return;
+      }
       const suffix = result.attachError ? ` (attach failed: ${result.attachError})` : "";
       setMessage(`✅ Bought ${result.domain} — live in ~60s${suffix}`);
       window.setTimeout(() => setMessage(""), 6000);
@@ -2186,6 +2210,8 @@ function AdminConsole() {
                         <div className="mt-1 text-xs text-zinc-400">
                           {selectedAccount.customDomain
                             ? `Compliance pages live at ${selectedAccount.customDomain}. Renews yearly, paid from the customer's wallet.`
+                            : selectedAccount.orderedDomain
+                              ? `${selectedAccount.orderedDomain} is ordered. Click Finish Setup to connect it to their website; it won't be bought twice.`
                             : selectedAccount.a2pBusinessName
                               ? `We'll buy a domain like "${selectedAccount.a2pBusinessName.toLowerCase().replace(/\s+/g, "").slice(0, 15)}.com" on Vercel (~$12/yr) and wire it to their /biz page.`
                               : "User needs to complete 10DLC registration first — we generate the domain from their business name."}
@@ -2196,7 +2222,7 @@ function AdminConsole() {
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <button
                           onClick={() => purchaseDomain(selectedAccount.id, "preview")}
-                          disabled={!selectedAccount.a2pBusinessName}
+                          disabled={!selectedAccount.a2pBusinessName || !!selectedAccount.orderedDomain}
                           className="rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-300 ring-1 ring-zinc-700 transition hover:bg-emerald-600/20 hover:text-emerald-300 hover:ring-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           Preview Candidate
@@ -2206,7 +2232,7 @@ function AdminConsole() {
                           disabled={!selectedAccount.a2pBusinessName}
                           className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Buy Domain
+                          {selectedAccount.orderedDomain ? "Finish Setup" : "Buy Domain"}
                         </button>
                       </div>
                     )}

@@ -104,3 +104,14 @@ test("owner-only authorization and dry-run never place an order", async () => {
   assert.equal((await owner.buy({ dryRun: true })).status, 200);
   assert.equal(owner.events.filter((event) => event.type === "buy").length, 0);
 });
+
+test("previewing an account with an order reports the order, not an available domain", async () => {
+  const harness = ownerRoute({ orderStatus: "pending" });
+  await harness.buy();
+  const preview = await (await harness.buy({ dryRun: true, domain: undefined })).json();
+  assert.equal(preview.ordered, true);
+  assert.equal(preview.domain, "jamiehealth.us");
+  assert.equal(harness.events.filter((event) => event.type === "buy").length, 1);
+  const fresh = await (await ownerRoute().buy({ dryRun: true })).json();
+  assert.equal(fresh.ordered, undefined);
+});
