@@ -54,7 +54,7 @@ export default function SeoLandingPage({
   eyebrow,
   title,
   description,
-  primaryCta = "Start free trial",
+  primaryCta = "Get started",
   primaryHref = "/?signup=1#auth-form",
   customHero,
   afterHero,
@@ -220,7 +220,7 @@ export default function SeoLandingPage({
               ))}
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={primaryHref} className="rounded-full bg-violet-600 px-6 py-3 font-bold text-white hover:bg-violet-500">Start free trial</Link>
+              <Link href={primaryHref} className="rounded-full bg-violet-600 px-6 py-3 font-bold text-white hover:bg-violet-500">Get started</Link>
               <Link href="/demo" className="rounded-2xl border border-zinc-700 px-6 py-3 font-bold text-zinc-100 hover:border-violet-300">Book a demo</Link>
               <Link href="/insurance-text-templates" className="px-2 py-3 font-bold text-violet-300 underline underline-offset-4 hover:text-violet-200">More free templates</Link>
             </div>

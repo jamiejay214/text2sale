@@ -12,6 +12,7 @@ export default function ThankYouPage() {
   const [paymentState, setPaymentState] = useState<"checking" | "verified" | "unverified">("checking");
   const [trialEnds, setTrialEnds] = useState<string | null>(null);
   const [trial, setTrial] = useState(false);
+  const [guarantee, setGuarantee] = useState(false);
 
   useEffect(() => {
     const firstNameTimer = window.setTimeout(() => {
@@ -39,6 +40,7 @@ export default function ThankYouPage() {
         const checkout: VerifiedCheckout = await response.json();
         if (controller.signal.aborted) return;
         setPaymentState(checkout.verified ? "verified" : "unverified");
+        if (checkout.verified && checkout.guarantee) setGuarantee(true);
         if (checkout.verified && checkout.trial) {
           setTrial(true);
           setTrialEnds(trialEndLabel(checkout.trialEndsAt));
@@ -104,7 +106,9 @@ export default function ThankYouPage() {
         <p className="mt-4 max-w-xl text-center text-lg text-zinc-400">
           {paymentState === "checking" ? "Checking your payment confirmation…" : paymentState === "verified"
             ? trial
-              ? `Your 7-day free trial has started. Your card is charged ${trialEnds ? `on ${trialEnds}` : "when the trial ends"} unless you cancel before then. Set up your workspace now; texting registration starts after your first payment.`
+              ? `Your 7-day free trial has started. Your card is charged ${trialEnds ? `on ${trialEnds}` : "when the trial ends"} unless you cancel before then. Set up your account now so you can start calling.`
+              : guarantee
+              ? "Your payment is confirmed. Set up your account now so we can send your registration to the carriers. Your 14-day money-back guarantee starts the day they approve you."
               : "Your payment is confirmed. Complete messaging setup to prepare your first campaign."
             : "We could not verify a completed payment from this link. Open your dashboard to check your subscription before trying another payment."}
         </p>

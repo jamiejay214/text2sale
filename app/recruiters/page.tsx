@@ -1,3 +1,4 @@
+import { OFFER_ANSWER, OFFER_QUESTION } from "@/lib/trial";
 import type { Metadata } from "next";
 import SeoLandingPage from "@/components/SeoLandingPage";
 
@@ -62,8 +63,8 @@ const content = {
       "answer": "No. Results depend on the lead list, offer, timing, instructions, and availability. AI helps automate the follow-up and scheduling workflow."
     },
     {
-      "question": "Is there a free trial?",
-      "answer": "Yes. New accounts get a 7-day free trial. You add a card at signup, and the first monthly payment is taken when the trial ends unless you cancel before then. Plans are $39.99/month (Text), $89.99 (Dialer) or $119.99 (Complete), with calling, messaging and AI usage charged separately."
+      "question": OFFER_QUESTION,
+      "answer": `${OFFER_ANSWER} Plans are $39.99/month (Text), $89.99 (Dialer) or $119.99 (Complete), with calling, messaging and AI usage charged separately.`
     }
   ],
   "relatedPages": [

@@ -117,7 +117,7 @@ export default function MarketingHeader() {
 
         <Link href="/login" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-[#2e2950] hover:bg-violet-50 hover:text-violet-700 sm:block">Log in</Link>
         <Link href="/demo" className="hidden rounded-full border-2 border-violet-600 px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-50 md:block">Book a demo</Link>
-        <Link href={SIGNUP_HREF} className="whitespace-nowrap rounded-full bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500">Start free trial</Link>
+        <Link href={SIGNUP_HREF} className="whitespace-nowrap rounded-full bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500">Get started</Link>
 
         <details className="group/menu lg:hidden">
           <summary aria-label="Open menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-violet-200 text-[#1e1b3a] [&::-webkit-details-marker]:hidden">
@@ -139,7 +139,7 @@ export default function MarketingHeader() {
             <Link href="/pricing" className="block border-b border-violet-100 py-3 text-base font-semibold text-[#1e1b3a]">Pricing</Link>
             <Link href="/login" className="block border-b border-violet-100 py-3 text-base font-semibold text-[#1e1b3a]">Log in</Link>
             <div className="mt-4 grid gap-3">
-              <Link href={SIGNUP_HREF} className="rounded-full bg-violet-600 px-4 py-3 text-center font-bold text-white">Start free trial</Link>
+              <Link href={SIGNUP_HREF} className="rounded-full bg-violet-600 px-4 py-3 text-center font-bold text-white">Get started</Link>
               <Link href="/demo" className="rounded-full border-2 border-violet-600 px-4 py-3 text-center font-bold text-violet-700">Book a demo</Link>
             </div>
           </div>

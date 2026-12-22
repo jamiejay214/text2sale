@@ -6,6 +6,7 @@ import { authFetch } from "@/lib/auth-fetch";
 import { fetchProfile } from "@/lib/supabase-data";
 import { planKeyOf } from "@/lib/entitlements";
 import { COMPLETE_SAVINGS, PLAN_KEYS, PLANS, type Plan, type PlanKey } from "@/lib/plans";
+import { offerTerms } from "@/lib/trial";
 import type { Profile } from "@/lib/types";
 
 // The three plans as cards. Without a subscription a card opens Stripe
@@ -111,6 +112,7 @@ export default function PlanPicker({
               </header>
               <b>${plan.price}<small>/month per user</small></b>
               <p>{plan.tagline}</p>
+              {!subscribed && <p>{offerTerms(key)}</p>}
               <ul>{plan.includes.map((line) => <li key={line}><Check size={13} /> {line}</li>)}</ul>
               {plan.excludes.length > 0 && <p className="v2-plan-excludes">Not included: {plan.excludes.join("; ")}</p>}
               {isCurrent ? (
@@ -139,7 +141,7 @@ export default function PlanPicker({
           </div>
         </div>
       )}
-      {!subscribed && !profile.free_subscription && <p className="v2-plan-note">New accounts start with a 7-day free trial. Your card is charged when the trial ends unless you cancel first.</p>}
+      {!subscribed && !profile.free_subscription && <p className="v2-plan-note">These offers are for your first subscription. If you&apos;ve subscribed before, your card is charged today.</p>}
       <p className="v2-plan-note">Subscriptions cover the software. Calls, texts, AI minutes and phone numbers are paid from your prepaid wallet; Text2Sale covers messaging registration and campaign fees.</p>
     </div>
   );

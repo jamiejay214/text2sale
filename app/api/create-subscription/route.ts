@@ -5,7 +5,7 @@ import { authenticate, requireSameUser } from "@/lib/auth-guard";
 import { planShape, toPlanKey } from "@/lib/packages";
 import { prepareWelcomeCode } from "@/lib/stripe-welcome-offer";
 import { ensurePlanPrice } from "@/lib/stripe-plans";
-import { TRIAL_DAYS } from "@/lib/trial";
+import { offerFor, offerTerms, TRIAL_DAYS } from "@/lib/trial";
 
 // CLIENT UPDATE NEEDED: dashboard must send Authorization header
 
@@ -87,10 +87,13 @@ export async function POST(req: NextRequest) {
 
     const price = await ensurePlanPrice(stripe, pkg);
 
-    // 7-day free trial, once per customer: anyone who has had a subscription
-    // before (paid, trialed or canceled) pays from day one.
+    // The new-customer offer (lib/trial.ts), once per customer: anyone who has
+    // had a subscription before (paid, trialed or canceled) pays from day one
+    // with no guarantee.
     const previous = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
-    const trial = previous.data.length === 0;
+    const offer = previous.data.length === 0 ? offerFor(pkg) : null;
+    const trial = offer === "trial";
+    const guarantee: Record<string, string> = offer === "guarantee" ? { guarantee: "14d" } : {};
 
     const { data: claim, error: claimError } = await supabase.from("welcome_offer_claims")
       .select("email").eq("email", auth.user.email?.trim().toLowerCase() || "").maybeSingle();
@@ -108,16 +111,19 @@ export async function POST(req: NextRequest) {
       // trial ends, and cancels the trial if no card is on file by then.
       payment_method_collection: "always",
       success_url: `${appUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}&plan=${pkg}`,
+      ...(offer ? { custom_text: { submit: { message: offerTerms(pkg) } } } : {}),
       cancel_url: `${appUrl}/dashboard?subscription=cancelled`,
       metadata: {
         userId,
         type: "subscription",
         package: pkg,
+        ...guarantee,
       },
       subscription_data: {
         metadata: {
           userId,
           package: pkg,
+          ...guarantee,
         },
         ...(trial
           ? {

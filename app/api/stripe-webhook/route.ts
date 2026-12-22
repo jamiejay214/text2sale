@@ -367,8 +367,9 @@ export async function POST(req: NextRequest) {
           const endsAt = status !== "trialing" && subscription.cancel_at_period_end && endTs
             ? new Date(endTs * 1000).toISOString()
             : null;
-          if ((plan.trialEndsAt ?? null) !== trialEndsAt || !!plan.trialCancels !== trialCancels || (plan.endsAt ?? null) !== endsAt) {
-            update.plan = { ...plan, trialEndsAt, trialCancels, endsAt };
+          const guarantee = subscription.metadata?.guarantee === "14d";
+          if (!!plan.guarantee !== guarantee || (plan.trialEndsAt ?? null) !== trialEndsAt || !!plan.trialCancels !== trialCancels || (plan.endsAt ?? null) !== endsAt) {
+            update.plan = { ...plan, trialEndsAt, trialCancels, endsAt, guarantee };
           }
         }
         await supabase.from("profiles").update(update).eq("id", userId);

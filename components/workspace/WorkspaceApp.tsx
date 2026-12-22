@@ -358,7 +358,7 @@ export default function WorkspaceApp() {
       <main className="crm-theme workspace-v2 t2s-light v2-entry-loading">
         <div className="v2-error-card">
           <strong>Choose your Text2Sale plan</strong>
-          <p>Your account is created. Pick a plan to start your 7-day free trial. Your card is charged when the trial ends unless you cancel first. You can switch plans anytime.</p>
+          <p>Your account is created. Pick a plan to get started. Each one shows when your card is charged. You can switch plans anytime.</p>
           <PlanPicker profile={profile} onProfile={setProfile} />
           <button onClick={logout}>Sign out</button>
         </div>

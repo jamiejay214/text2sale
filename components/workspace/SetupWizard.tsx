@@ -12,7 +12,7 @@ import {
   type BusinessFormValues, type DetailStep, type SetupStep,
 } from "@/lib/setup-flow";
 import { fetchProfile } from "@/lib/supabase-data";
-import { trialEndLabel } from "@/lib/trial";
+import { GUARANTEE_DAYS, trialEndLabel } from "@/lib/trial";
 import type { Profile } from "@/lib/types";
 import type { WorkspaceTab } from "@/components/WorkspaceNavigation";
 import styles from "./SetupWizard.module.css";
@@ -235,6 +235,7 @@ function Done({ profile, hasLetter, onLetter, onNavigate }: {
         : `Your free trial runs ${ends ? `until ${ends}` : "for 7 days"}. Your card is then charged $${plan.price} for ${plan.name}.`}</li>}
       {texting && <li>{trial ? "After your first payment, we" : "We"} put your website online and register your business with the carriers. You don&apos;t need to do anything.</li>}
       {texting && <li>Carriers usually take about 4 business days to approve you. Then we connect your number and you can text.</li>}
+      {texting && !trial && profile.plan?.guarantee && <li>Your {GUARANTEE_DAYS}-day money-back guarantee starts the day they approve you.</li>}
       {calling && <li>You can make calls as soon as you have a phone number and funds.</li>}
       {short && <li className={styles.warn}>Your wallet is still short, so {texting ? "your website and registration will wait" : "you can't call yet"}. <button type="button" onClick={() => onNavigate("settings", "billing")}>Add funds</button></li>}
     </ul>
