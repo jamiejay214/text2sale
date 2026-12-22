@@ -28,3 +28,14 @@ test('every Telnyx selection carries through to the site, program disclosure and
   assert.equal(registrationVertical('health_insurance'),'INSURANCE');
   assert.notEqual(getIndustry('health_insurance').headline,getIndustry('INSURANCE').headline);
 });
+test('business descriptions use the right article on the site and in the campaign', () => {
+  const { withArticle } = req('../lib/industries.ts');
+  assert.equal(withArticle('law firm'),'a law firm');
+  const campaign=buildCampaignPayload({businessName:'Example Co',industry:'health_insurance',brandId:'fixture',contactPhone:'3055550100',contactEmail:'a@example.org',websiteUrl:'https://example.org'});
+  assert.ok(campaign.description.startsWith('Example Co is an independent health insurance agency.'));
+});
+test('the legal link color does not reach buttons or the contact list on hosted sites', () => {
+  const css=readFileSync('app/biz/[slug]/site.css','utf8');
+  assert.doesNotMatch(css,/\.biz-legal a\s*\{/);
+  assert.match(css,/\.biz-legal :not\(\.biz-contact-list\) > a:not\(\.biz-button\) \{ color:var\(--biz-primary\)!important; \}/);
+});

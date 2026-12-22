@@ -415,6 +415,11 @@ export function isIndustryId(value: unknown): value is IndustryId {
   return typeof value === "string" && BY_ID.has(value);
 }
 
+/** "law firm" -> "a law firm", "independent agency" -> "an independent agency". */
+export function withArticle(noun: string): string {
+  return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
+}
+
 /** Unknown, empty or legacy values fall back to the generic profile. */
 export function getIndustry(id: string | null | undefined): Industry {
   return (id && BY_ID.get(id)) || BY_ID.get("other")!;

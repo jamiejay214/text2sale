@@ -7,7 +7,7 @@
 // depending on which code path happened to submit it.
 
 import { smsConsentText, smsProgramResponses } from "./sms-consent";
-import { getIndustry, industryToVertical } from "./industries";
+import { getIndustry, industryToVertical, withArticle } from "./industries";
 import { classifyTelnyxError, flattenTelnyxErrors, type ErrorKind } from "./messaging-status";
 
 /**
@@ -206,7 +206,7 @@ export function buildCampaignPayload(args: CampaignPayloadArgs) {
     brandId,
     usecase: "MIXED",
     subUsecases: ["MARKETING", "CUSTOMER_CARE"],
-    description: `${businessName} is a ${industry.businessNoun}. ${businessName} uses Text2Sale to send marketing and customer care messages, including ${industry.messageTypes}, by SMS to customers and prospects who have voluntarily opted in to receive text messages from ${businessName}. Message frequency varies.`,
+    description: `${businessName} is ${withArticle(industry.businessNoun)}. ${businessName} uses Text2Sale to send marketing and customer care messages, including ${industry.messageTypes}, by SMS to customers and prospects who have voluntarily opted in to receive text messages from ${businessName}. Message frequency varies.`,
     messageFlow: `Consumers visit ${site} and select the SMS Opt-In link in the footer to open the publicly accessible form at ${optInUrl}; no account or login is required. They enter their name and mobile phone number and may separately select an optional SMS consent checkbox, which is unchecked by default. The exact disclosure beside the checkbox is: "${smsConsentText(businessName, industry.messageTypes)}". The form includes functional Privacy Policy (${privacyUrl}) and Terms of Service (${termsUrl}) links. Submitting without selecting SMS consent records an inquiry only and does not subscribe the visitor or send any SMS. When the checkbox is selected, the system records the disclosure, source URL, timestamp and consent before sending messages. A confirmation identifies ${businessName}, frequency, rates and STOP/HELP instructions when the registered sending number is active. STOP requests are honored immediately.`,
     helpMessage: responses.help,
     helpKeywords: "HELP,INFO",

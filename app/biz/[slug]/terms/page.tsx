@@ -1,4 +1,5 @@
 import { BIZ_LEGAL_UPDATED, loadSite } from "@/lib/biz-site";
+import { withArticle } from "@/lib/industries";
 import { cleanBizMetadata } from "@/lib/biz-metadata";
 
 export async function generateMetadata({
@@ -40,7 +41,7 @@ export default async function TermsPage({
 
         <h2 className="mt-8 text-xl font-semibold text-gray-900">2. Services</h2>
         <p className="mt-2 text-gray-700 leading-relaxed">
-          {businessName} is a {industry.businessNoun}. The specific scope of services is described
+          {businessName} is {withArticle(industry.businessNoun)}. The specific scope of services is described
           on our website or communicated to you directly. We reserve the right to modify or
           discontinue services at any time.
         </p>
