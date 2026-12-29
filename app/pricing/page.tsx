@@ -13,7 +13,7 @@ const rate = (n: number) => `$${n}`;
 
 export const metadata: Metadata = {
   title: "Text2Sale Pricing: Texting CRM & Dialer Plans",
-  description: `Text2Sale plans: Text ${money(PLANS.text.price)}/mo, Dialer ${money(PLANS.dialer.price)}/mo, Complete ${money(PLANS.complete.price)}/mo per user. Texts from ${rate(USAGE_RATES.smsPerSegment)} per segment, pay-as-you-go wallet. ${GUARANTEE_DAYS}-day money-back guarantee on texting plans.`,
+  description: `Text2Sale plans: Text ${money(PLANS.text.price)}/mo, Dialer ${money(PLANS.dialer.price)}/mo, Complete ${money(PLANS.complete.price)}/mo per user, plus pay-as-you-go usage. ${GUARANTEE_DAYS}-day money-back guarantee on texting plans.`,
   alternates: { canonical: "/pricing" },
   openGraph: {
     title: "Text2Sale Pricing",
