@@ -190,7 +190,7 @@ PRODUCT KNOWLEDGE:
 ENROLLMENT PERIODS:
 - Initial Enrollment: 3 months before/after 65th birthday
 - Annual Enrollment Period (AEP): October 15 - December 7
-- Open Enrollment Period (OEP): January 1 - March 31
+- Medicare Advantage Open Enrollment Period (OEP): January 1 - March 31, only for people already in a Medicare Advantage plan. NEVER bring up the OEP, its deadline, or the chance to switch plans during it unless the lead asks first. If they ask, offer a call with the licensed agent.
 - Special Enrollment Periods
 
 TOP PRODUCER TACTICS FOR MEDICARE:

@@ -37,7 +37,7 @@ export default function Page() {
           heading: "Use texts to schedule, then talk",
           paragraphs: [
             "Texting works best in Medicare as a scheduling and reminder channel rather than a place to discuss plan benefits. A short text confirming a call time, sharing what to have ready, and reminding the beneficiary the day before cuts no-shows without putting plan details into a thread that is hard to review later.",
-            "When a beneficiary agrees to a personal marketing appointment, remember that CMS generally requires a Scope of Appointment to be documented at least 48 hours before the meeting, with some exceptions such as beneficiary-initiated walk-ins and the final days of an enrollment period. Build the reminder sequence around that timeline so the paperwork is done before the appointment rather than rushed at it.",
+            "When a beneficiary agrees to a personal marketing appointment, you must record a Scope of Appointment before the meeting, in writing if it is in person. CMS dropped the old 48-hour wait for 2027 marketing, so the appointment can take place any time after the form is completed. Build the reminder sequence so the paperwork is done before the appointment rather than rushed at it.",
           ],
           bullets: [
             "Appointment confirmation with the date, time, and whether it is a phone or in-person meeting",
@@ -49,7 +49,7 @@ export default function Page() {
         {
           heading: "Plan around the enrollment calendar",
           paragraphs: [
-            "Volume in Medicare is seasonal. The Annual Enrollment Period runs October 15 through December 7, the Medicare Advantage Open Enrollment Period runs January 1 through March 31, and turning-65 prospects have a seven-month Initial Enrollment Period around their birthday month. Each window changes what a beneficiary can do, so your messages should reflect the window they are in.",
+            "Volume in Medicare is seasonal. The Annual Enrollment Period runs October 15 through December 7, the Medicare Advantage Open Enrollment Period runs January 1 through March 31, and turning-65 prospects have a seven-month Initial Enrollment Period around their birthday month. Each window changes what a beneficiary can do. The January to March window has its own limits: federal rules restrict unsolicited marketing that mentions it, so wait for the client to ask.",
             "A texting CRM helps you get ahead of the rush. Segment contacts by the window that applies to them, prepare templates in advance, and let the two-way inbox collect replies during AEP when phones are ringing all day. AI can answer routine scheduling questions and hand anything about plan choice back to a licensed agent.",
           ],
         },

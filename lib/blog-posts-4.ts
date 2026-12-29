@@ -3485,15 +3485,15 @@ export const BLOG_POSTS_4: BlogPost[] = [
     metaTitle: "Medicare Advantage Open Enrollment Texting Guide | Text2Sale",
     title: "Medicare Advantage Open Enrollment: a texting guide for agents (Jan 1 to Mar 31)",
     description:
-      "After AEP comes a second window for people already in Medicare Advantage: what the Open Enrollment Period allows, who to contact and the texting rules.",
+      "Federal rules limit how agents may bring up the January to March Medicare Advantage window. What you can text, what to avoid, and how to reply when asked.",
     excerpt:
-      "The enrollment rush ends in December. The follow-up work starts in January.",
+      "In January, let the client raise the subject. Here is what the federal rules allow.",
     datePublished: "2026-10-01",
-    dateModified: "2026-10-01",
+    dateModified: "2026-12-25",
     readMinutes: 5,
     tags: ["Medicare", "Compliance", "Retention"],
     intro: [
-      "Most agents focus on the Annual Enrollment Period in the fall and treat the first quarter as quiet. But for people already enrolled in a Medicare Advantage plan, a second window runs from January 1 to March 31, and it creates real opportunities for existing clients.",
+      "Most agents focus on the Annual Enrollment Period in the fall and treat the first quarter as quiet. But for people already enrolled in a Medicare Advantage plan, a second window runs from January 1 to March 31. Federal rules limit how that window can be marketed, so January calls for a different approach than the fall.",
       "This guide is general information, not compliance advice. CMS marketing rules and your carriers' requirements are the authority, and they change from year to year.",
     ],
     sections: [
@@ -3506,28 +3506,35 @@ export const BLOG_POSTS_4: BlogPost[] = [
       {
         heading: "Who you can text",
         paragraphs: [
-          "CMS rules prohibit unsolicited contact to market Medicare plans, so text only people who have given you permission: existing clients who agreed to hear from you and prospects who requested contact. A permission-based list is the foundation of everything in this window.",
+          "Federal rules (42 CFR 422.2264) bar unsolicited text messages to market Medicare Advantage plans, so text only people who gave you permission or contacted you first.",
+          "This window has an extra rule. Under 42 CFR 422.2263(b)(7), Medicare Advantage organizations may not send unsolicited materials that mention the Open Enrollment Period or advertise the chance to make another change. They also may not engage in or promote agent activities that treat the window as an opportunity for further sales. Permission to text someone is not the same as that person asking about this window, so check with your carrier or compliance team before you raise it.",
+        ],
+        bullets: [
+          "Allowed when the client asks: a one-on-one meeting, or marketing materials they requested.",
+          "Not allowed: using a purchased list, or any other method, to target people because they made a choice during the fall enrollment period.",
+          "Not allowed: contacting former enrollees who picked a new plan in the fall.",
+          "Allowed: marketing that focuses on other enrollment opportunities, such as people turning 65 who have not chosen a plan yet.",
         ],
       },
       {
-        heading: "Messages that fit existing clients",
+        heading: "Let the client start the conversation",
         paragraphs: [
-          "Early in January, many clients discover that their plan has changed: a doctor left the network, a prescription moved tiers, or costs rose. A short, caring message offering a plan review can help them. Avoid claiming one plan is best for everyone.",
+          "Early in January, some clients find that a doctor left the network or a prescription costs more, and they will text you about it. Reply quickly and offer a call. Do not send a mass text about the window or its deadline, and avoid claiming one plan is best for everyone.",
         ],
         bullets: [
-          "\"Hi Linda, it's Chris. If your plan changed this year, I can look at your options through March 31. Want a quick call?\"",
+          "When a client texts first, for example \"My doctor isn't covered anymore. Can I change plans?\", you could reply: \"Hi Linda, it's Chris. Yes, I can go over that with you. Would today at 2:00 or tomorrow at 10:00 work for a call?\"",
         ],
       },
       {
         heading: "Use texts to schedule, not to explain",
         paragraphs: [
-          "Plan details belong in a conversation or in required documents, not in a text thread. Use texts to set up calls and send confirmations, and remember that appointments may require documented consent steps before a plan discussion. Confirm your requirements with your compliance team.",
+          "Plan details belong in a conversation or in required documents, not in a text thread. Use texts to set up calls and send confirmations. You must record a Scope of Appointment before a personal marketing appointment, in writing if you meet in person. Confirm your requirements with your compliance team.",
         ],
       },
       {
         heading: "Mind the end date",
         paragraphs: [
-          "The window closes on March 31. In February, send a gentle reminder to clients who asked to be contacted, and follow up with anyone who did not complete a review. After the window closes, make it clear what options remain.",
+          "The window closes on March 31. If a client already asked you for a review, follow up with that client before then so the date does not pass. Do not send a deadline reminder to your whole list. After the window closes, explain what options remain to anyone who asks.",
         ],
       },
       {
@@ -3541,9 +3548,9 @@ export const BLOG_POSTS_4: BlogPost[] = [
     keyTakeaways: [
       "Medicare Advantage Open Enrollment runs January 1 to March 31 for people already in an MA plan.",
       "It allows one switch: to another MA plan or to Original Medicare.",
-      "Text only people who have given you permission.",
+      "Text only people who have given you permission, and do not bring up this window unless they ask.",
       "Use texts to schedule plan reviews, not to explain plan details.",
-      "Remind clients as March 31 approaches.",
+      "Follow up before March 31 only with clients who asked you for a review.",
     ],
     faq: [
       {
@@ -3554,12 +3561,12 @@ export const BLOG_POSTS_4: BlogPost[] = [
       {
         question: "Can I text all my Medicare leads in January?",
         answer:
-          "Only those who gave permission to be contacted. CMS rules prohibit unsolicited contact to market Medicare plans.",
+          "No. Unsolicited texts to market Medicare Advantage plans are not allowed, and federal rules also restrict unsolicited messages that mention this window. Answer people who ask you about it, and check with your compliance team before you raise it yourself.",
       },
       {
         question: "Is this compliance advice?",
         answer:
-          "No. It is general information. The CMS Medicare Communications and Marketing Guidelines and your carriers' requirements apply.",
+          "No. It is general information. The federal rules at 42 CFR 422.2263 and 422.2264 (checked December 25, 2026) and your carriers' requirements apply.",
       },
     ],
     relatedSlugs: ["medicare-aep-texting-guide", "medicare-turning-65-texts", "insurance-policy-review-texts", "tcpa-compliance-texting-leads"],

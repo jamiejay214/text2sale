@@ -498,7 +498,7 @@ const ARTICLES: NewArticle[] = [
       {
         heading: "Scope of appointment",
         paragraphs: [
-          "Before discussing specific plan types in a sales appointment, agents generally need a documented scope of appointment, with a waiting period before the meeting in many cases. Build that into your process rather than discussing plans on a first call.",
+          "Before a personal marketing appointment, the scope of appointment must be agreed with the beneficiary and recorded, in writing if you meet in person. CMS dropped the old 48-hour wait for 2027 marketing, so the appointment can take place any time after the form is completed. Build that step into your process rather than discussing plans on a first call.",
         ],
       },
       {
