@@ -11,6 +11,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/command-center/quote-alerts",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/billing/numbers",
       "schedule": "0 8 1 * *"
     },
