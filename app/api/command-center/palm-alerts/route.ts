@@ -8,8 +8,8 @@ export const runtime = "nodejs";
 
 // Turns new Palm & Polish Cleaning quote requests (stored in Palm & Polish's
 // own Supabase project, table quote_requests) into Command Center alerts and
-// a text to the owner's cell. Also texts the owner when someone new is on the
-// website (see textNewVisitors). Runs every minute via Vercel cron. event_key is
+// a text to the owner's cell. New website visits go to the Command Center feed
+// only, never a text (see logNewVisitors). Runs every minute via Vercel cron. event_key is
 // unique, so overlapping runs and the 2-day look-back never alert twice.
 
 const LOOKBACK_MS = 2 * 24 * 3600 * 1000;
@@ -101,11 +101,11 @@ export async function GET(req: NextRequest) {
     console.error("[palm-alerts] bookings failed:", e);
     return 0;
   });
-  const visitors = await textNewVisitors(palm, db).catch((e) => {
+  const visitors = await logNewVisitors(palm, db).catch((e) => {
     console.error("[palm-alerts] visitors failed:", e);
     return 0;
   });
-  return NextResponse.json({ quotes: data?.length ?? 0, alerted: sent, bookings_alerted: bookings, visitors_texted: visitors });
+  return NextResponse.json({ quotes: data?.length ?? 0, alerted: sent, bookings_alerted: bookings, visitors_logged: visitors });
 }
 
 type AlertRow = { event_key: string; kind: string; title: string; body: string; url: string };
@@ -161,20 +161,12 @@ async function alertNewBookings(palm: any, db: any, since: string): Promise<numb
   return n;
 }
 
-// ---- "Someone is on your website" texts --------------------------------------
-// Reads new visits from Palm's own visitor tracker (site_sessions, written by
-// palmpolishcleaningco.com/api/track, which already drops bots and the owner's
-// own devices). Each visit is claimed as a "visit" row in command_notifications,
-// so a visit is texted once even if cron runs overlap. Several new visitors in one minute go
-// out as one text.
+// ---- New website visits: Command Center feed only -------------------------
+// The owner asked to be texted only when someone fills out a form (quote or
+// booking), never for a visit. Visits from Palm's own tracker (site_sessions,
+// which already drops bots and the owner's devices) are still logged as "visit"
+// rows in command_notifications so they show in the Command Center feed.
 const VISIT_FRESH_MS = 10 * 60 * 1000;
-const PAGE_LABEL = (p: string) => {
-  const path = (p || "/").split("?")[0];
-  if (path === "/") return "home page";
-  if (path.startsWith("/book")) return "booking page";
-  if (path.startsWith("/quote")) return "quote page";
-  return path.replace(/^\/|\/$/g, "").split("/").pop()!.replace(/-/g, " ") + " page";
-};
 function visitSource(v: Record<string, unknown>) {
   const ad = clean(v.ad_click, 20);
   if (ad === "facebook") return "a Facebook/Instagram ad";
@@ -190,7 +182,7 @@ function visitSource(v: Record<string, unknown>) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function textNewVisitors(palm: any, db: any): Promise<number> {
+async function logNewVisitors(palm: any, db: any): Promise<number> {
   const fresh = new Date(Date.now() - VISIT_FRESH_MS).toISOString();
   const { data: rows, error } = await palm
     .from("site_sessions")
@@ -199,10 +191,7 @@ async function textNewVisitors(palm: any, db: any): Promise<number> {
     .order("started_at", { ascending: true })
     .limit(50);
   if (error) throw new Error(`site_sessions: ${error.message}`);
-  // Visits older than the window are never texted (e.g. right after this goes live).
-  // Each visit is claimed in command_notifications (so it also shows in the
-  // Command Center feed) and texted only by the run that claimed it.
-  const data: Record<string, unknown>[] = [];
+  let n = 0;
   for (const v of (rows || []) as Record<string, unknown>[]) {
     const where = [clean(v.city, 40), clean(v.region, 4)].filter(Boolean).join(", ") || "somewhere";
     const ok = await claim(db, {
@@ -215,17 +204,7 @@ async function textNewVisitors(palm: any, db: any): Promise<number> {
       console.error("[palm-alerts]", e);
       return false;
     });
-    if (ok) data.push(v);
+    if (ok) n++;
   }
-  if (data.length === 0) return 0;
-  const lines = data.slice(0, 5).map((v) => {
-    const where = [clean(v.city, 40), clean(v.region, 4)].filter(Boolean).join(", ") || "somewhere";
-    const dev = clean(v.device, 12).toLowerCase() || "device";
-    const returning = Number(v.visit_number) > 1 ? ` (visit #${v.visit_number})` : "";
-    return `• ${where} on ${dev}${returning}, from ${visitSource(v)}, on the ${PAGE_LABEL(clean(v.landing_page, 200))}`;
-  });
-  const more = data.length > 5 ? `\n+ ${data.length - 5} more` : "";
-  const head = data.length === 1 ? "👀 Someone is on palmpolishcleaningco.com right now" : `👀 ${data.length} people just came to palmpolishcleaningco.com`;
-  await sendAdminAlertSMS(`${head}\n${lines.join("\n")}${more}\nSee them: palmpolishcleaningco.com/admin/#visitors`, PALM_FROM).catch(() => {});
-  return data.length;
+  return n;
 }
