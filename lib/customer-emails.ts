@@ -189,3 +189,21 @@ export function receiptEmail(opts: {
   });
   return { subject, html, text };
 }
+
+/** One reminder for a paid subscriber who still has a setup step to finish. */
+export function setupReminderEmail(step: "details" | "website" | "funds"): Email {
+  const url = APP + "/dashboard?setup=1";
+  const subject = "Finish setting up texting in Text2Sale";
+  const intro = "Your subscription is active. Here's where to pick up.";
+  const action = {
+    details: "Finish entering your business details, then choose a website address and select “Create my website” to submit your information for texting registration.",
+    website: "Your business details are saved. Choose a website address and select “Create my website” to submit your information for texting registration.",
+    funds: "Your business details are submitted. Review the setup costs and add the amount needed to your wallet so we can set up your website and continue texting registration.",
+  }[step];
+  const note = "Your prepaid wallet covers the website address and phone number separately from your subscription. You can start texting once carriers approve your registration and your number is ready.";
+  return {
+    subject,
+    text: [intro, action, note, "Continue setup at " + url, "Need help? Reply to this email."].join("\n\n"),
+    html: shell({ heading: subject, intro, bodyHtml: `<p>${action}</p><p>${note}</p>`, ctaText: "Continue setup", ctaHref: url }),
+  };
+}

@@ -3,6 +3,10 @@
   "regions": ["pdx1"],
   "crons": [
     {
+      "path": "/api/email/setup-reminder",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/command-center/aibg-alerts",
       "schedule": "* * * * *"
     },
